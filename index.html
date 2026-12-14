@@ -1,18 +1,42 @@
 <!doctype html>
 <html lang="en"><head>
-<meta charset="utf-8"><title>Forge – Strength Tracker</title>
+<meta charset="utf-8"><title>Overload</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b1020"><link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="description" content="Overload — strength training log, plans and progress.">
+<meta name="theme-color" content="#0B0F17"><link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Forge">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Overload">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-<style>body{background:#0b1020;color:#e2e8f0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;padding-top:env(safe-area-inset-top)}
-.d{font-family:'Barlow Condensed','Arial Narrow',Impact,sans-serif;letter-spacing:.01em}input{outline:none}input:focus{box-shadow:0 0 0 2px #fbbf24}</style>
-</head><body><div id="root"></div>
+<script>tailwind.config={theme:{extend:{colors:{ink:'#0B0F17',card:'#131A26',well:'#1B2433',line:'rgba(255,255,255,0.08)',brand:'#3B82F6',ok:'#10B981',warn:'#F59E0B',bad:'#F87171',mute:'#8A96A8',dim:'#5B677A',fg:'#E8EDF5'}}}}</script>
+<style>
+:root{color-scheme:dark}
+html,body{background:#0B0F17;color:#E8EDF5}
+body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none;padding-top:env(safe-area-inset-top)}
+.d{font-family:'Big Shoulders Display','Arial Narrow',Impact,sans-serif;font-weight:800;letter-spacing:.005em}
+.plate{animation:roll 1s cubic-bezier(.2,.85,.25,1);transform-box:fill-box;transform-origin:center}
+@keyframes roll{from{transform:translateX(-55%) rotate(-220deg);opacity:0}}
+.num{font-variant-numeric:tabular-nums}
+input,select,textarea{outline:none;font-size:16px}input:focus,select:focus,textarea:focus{box-shadow:0 0 0 2px #3B82F6}
+button:focus-visible,a:focus-visible,label:focus-visible{outline:2px solid #3B82F6;outline-offset:2px}
+input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
+.hair{border:1px solid rgba(255,255,255,.08)}
+.scrim{background:rgba(5,8,14,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);animation:fade .22s ease-out}
+.sheet{animation:up .32s cubic-bezier(.2,.9,.25,1);padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+.scrim.out{animation:fadeout .2s ease-in forwards}.scrim.out .sheet{animation:down .22s ease-in forwards}
+.pop{animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
+.tap{transition:transform .12s ease,background-color .15s ease}.tap:active{transform:scale(.96)}
+.navpad{padding-bottom:env(safe-area-inset-bottom)}
+.noscroll::-webkit-scrollbar{display:none}.noscroll{scrollbar-width:none}
+@keyframes up{from{transform:translateY(100%)}to{transform:none}}@keyframes down{to{transform:translateY(100%)}}
+@keyframes fade{from{opacity:0}}@keyframes fadeout{to{opacity:0}}@keyframes pop{from{transform:scale(.85);opacity:0}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head><body><div id="root"><div style="display:flex;height:80vh;align-items:center;justify-content:center;color:#5B677A;font:600 14px system-ui">Loading Overload…</div></div>
 <script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
-<script src="exercises.js"></script><script src="logic.js"></script><script src="ui.js"></script><script src="app.js"></script>
+<script src="exercises.js"></script><script src="content.js"></script><script src="logic.js"></script><script src="ui.js"></script><script src="app.js"></script>
 </body></html>
