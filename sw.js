@@ -1,3 +1,4 @@
+// Forge © 2026 Nir Amar. All rights reserved. Unauthorised copying or reuse is prohibited.
 const V='forge-v4.4',RT='overload-rt-v3',APP=['./','index.html','exercises.js','content.js','logic.js','i18n.js','he.js','ui.js','app.js','manifest.json','icon-192.png','icon-512.png','apple-touch-icon.png','icon.svg','icon-maskable-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(APP)));self.skipWaiting()});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V&&x!==RT).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));

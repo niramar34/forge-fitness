@@ -1,3 +1,4 @@
+// Forge © 2026 Nir Amar. All rights reserved. Unauthorised copying or reuse is prohibited.
 const{useState,useEffect,useRef,useMemo}=React;const h=htm.bind(React.createElement);
 const cls=(...a)=>a.filter(Boolean).join(' ');
 const fd=d=>new Date(d).toLocaleDateString(LOCALE(),{month:'short',day:'numeric'});

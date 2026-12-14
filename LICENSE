@@ -1,0 +1,14 @@
+Copyright (c) 2026 Nir Amar. All rights reserved.
+
+Forge, including its name, logo, visual design, workout programs, written
+content and source code, is the property of Nir Amar.
+
+No permission is granted to copy, modify, publish, distribute, sublicense,
+sell or create derivative works from any part of this software or its
+content, in whole or in part, without prior written permission from the
+copyright holder.
+
+Third-party components keep their own licenses: React, ReactDOM, htm,
+Tailwind CSS and barcode-detector (MIT), exercise images and data from
+free-exercise-db (public domain) and product data from Open Food Facts
+(Open Database License).

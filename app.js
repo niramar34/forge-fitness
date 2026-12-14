@@ -1,3 +1,5 @@
+// Forge © 2026 Nir Amar. All rights reserved. Unauthorised copying or reuse is prohibited.
+const COPY_YEAR=2026;
 const DH=[{id:'h1',name:'Water (2.5 L)'},{id:'h2',name:'8,000 steps'},{id:'h3',name:'Creatine'},{id:'h4',name:'Sleep 7h+'}];
 const fresh={profile:null,plan:[],sessions:[],active:null,sched:{},cardio:[],nutrition:{},weights:[],habits:{list:DH,log:{}},notes:{},custom:[],lessons:{},programId:null,ready:{}};
 const today=()=>dk(new Date());
@@ -31,7 +33,7 @@ function Onboard({init,onDone,cancel}){const[st,setSt]=useState(init?1:0);const[
   let body;
   if(st===0)body=h`<div className="flex-1 flex flex-col justify-center"><div className="flex items-start justify-between"><${Logo} s=${84}/><div className="flex bg-card hair rounded-full p-1 text-sm font-semibold" role="group" aria-label="Language">${[['en','English'],['he','עברית']].map(([k,l])=>h`<button key=${k} translate="no" aria-pressed=${LANG===k} onClick=${()=>LANG!==k&&setLang(k)} className=${cls('tap px-3 py-1.5 rounded-full',LANG===k?'bg-well text-fg':'text-mute')}>${l}</button>`)}</div></div><h1 className="d text-[56px] leading-[.92] mt-6 mb-3">Train smarter.<br/><span className="text-brand">Lift more.</span></h1><p className="text-mute text-lg mb-6">Answer a few questions and Forge builds your plan, sets your targets every session and tracks your progress.</p>
     ${[['cal','28 coach-built programs, or a plan made just for you'],['up','Smart weight and rep targets each workout'],['body','Muscle recovery and readiness check-ins'],['chart','Strength score, PRs and volume tracking']].map(([i,t])=>h`<div key=${t} className="flex items-center gap-3 mb-3"><span className="w-9 h-9 rounded-xl bg-brand/15 text-brand flex items-center justify-center shrink-0"><${Ic} n=${i} s=${18}/></span><span>${t}</span></div>`)}
-    <p className="text-xs text-dim mt-4">Everything stays on this device. No account needed.</p></div>`;
+    <p className="text-xs text-dim mt-4">Everything stays on this device. No account needed.</p><p className="text-xs text-dim mt-1">© ${COPY_YEAR} Nir Amar. All rights reserved.</p></div>`;
   else if(st===1)body=h`<${H} t="What is your main goal?" s="We use this to pick rep ranges, exercises and programs."/>${Q_GOAL.map(([v,t,d,i])=>h`<${OptBtn} key=${v} act=${p.goal===v} on=${()=>up({goal:v})} t=${t} d=${d} icon=${i}/>`)}`;
   else if(st===2)body=h`<${H} t="How experienced are you?" s="Beginners get fewer sets and simpler exercises to learn first."/>${Q_LEVEL.map(([v,t,d])=>h`<${OptBtn} key=${v} act=${p.level===v} on=${()=>up({level:v})} t=${t} d=${d}/>`)}`;
   else if(st===3)body=h`<${H} t="Where do you train?" s="Every exercise in your plan will match what you have."/>${Q_EQUIP.map(([e,k,t,d])=>h`<${OptBtn} key=${k} act=${p.kit===k} on=${()=>up({equip:e,kit:k})} t=${t} d=${d}/>`)}`;
@@ -126,7 +128,7 @@ function CardioSheet({date,setS,close,note}){const[f,sF]=useState({type:'Run',mi
     <div className="flex flex-wrap gap-1.5 mb-4">${TY.map(t=>h`<${Chip} key=${t} act=${f.type===t} on=${()=>sF({...f,type:t})}>${t}<//>`)}</div>
     <div className="grid grid-cols-3 gap-2 mb-4"><input type="number" inputMode="decimal" className=${inp} aria-label="Minutes" placeholder="min" value=${f.min} onChange=${set('min')}/>${!mob&&h`<input type="number" inputMode="decimal" className=${inp} aria-label="Distance in km" placeholder="km" value=${f.km} onChange=${set('km')}/><input type="number" inputMode="decimal" className=${inp} aria-label="Calories burned" placeholder="kcal" value=${f.kcal} onChange=${set('kcal')}/>`}</div>
     <${Btn} c="w-full mb-2" on=${()=>{if(!(+f.min>0))return note('Enter the duration in minutes');setS(s=>({...s,cardio:[...s.cardio,{id:Date.now(),day:date,type:f.type,min:+f.min,km:+f.km||0,kcal:+f.kcal||0}]}));note('Logged '+f.type.toLowerCase());close()}}>Save<//><//>`}
-// ───────── Food: manual entry, barcode scan (Open Food Facts) and meal photo (Claude via /api/food-photo) ─────────
+// ───────── Food: manual entry and barcode scan (Open Food Facts) ─────────
 const r1=v=>Math.round(v*10)/10;
 async function offLookup(code){const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+encodeURIComponent(code)+'.json?fields=product_name,product_name_he,product_name_en,brands,nutriments,serving_quantity');
   if(r.status===404)return null;if(!r.ok)throw new Error('http '+r.status);const j=await r.json();if(!j||!j.product||j.status===0)return null;const p=j.product,n=p.nutriments||{};
@@ -149,8 +151,6 @@ function Scanner({onCode}){const v=useRef(null),[st,setSt]=useState('start');
   return h`<div className="relative rounded-2xl overflow-hidden bg-black aspect-[4/3] mb-3"><video ref=${v} muted playsInline className="w-full h-full object-cover"></video>
     <div className="absolute inset-x-8 top-1/2 -translate-y-1/2 h-24 rounded-xl border-2 border-brand" style=${{boxShadow:'0 0 0 999px rgba(0,0,0,.35)'}}></div>
     ${st!=='on'&&h`<div className="absolute inset-0 flex items-center justify-center p-6 text-center text-sm text-white/85">${st==='start'?'Starting the camera…':st==='denied'?'Camera access is blocked. Allow it in your browser settings, or type the number below.':'The camera could not start. Take a photo of the barcode or type the number below.'}</div>`}</div>`}
-// Photo → JPEG at most 1024 px on the long side, as base64 without the data: prefix.
-async function shrink(file,max=1024){const b=await createImageBitmap(file),k=Math.min(1,max/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext('2d').drawImage(b,0,0,c.width,c.height);const url=c.toDataURL('image/jpeg',.82);return{url,data:url.split(',')[1]}}
 const PickPhoto=({on,children,c=''})=>h`<label className=${'tap rounded-xl px-4 py-3 font-semibold inline-flex items-center justify-center gap-2 cursor-pointer '+c}><input type="file" accept="image/*" capture="environment" className="hidden" onChange=${e=>{const f=e.target.files&&e.target.files[0];e.target.value='';f&&on(f)}}/>${children}</label>`;
 const Macros=({v})=>h`<div className="grid grid-cols-4 gap-2 text-center mb-4">${[[v.kcal,'kcal'],[v.p,'Protein g'],[v.c,'Carbs g'],[v.f,'Fat g']].map(([x,l])=>h`<div key=${l} className="rounded-xl bg-well py-2"><div className="font-bold num">${x}</div><div className="text-[11px] text-mute">${l}</div></div>`)}</div>`;
 function BarcodeTab({log,manual,note}){const[code,setCode]=useState(''),[st,setSt]=useState('scan'),[pr,setPr]=useState(null),[g,setG]=useState('100');
@@ -165,32 +165,12 @@ function BarcodeTab({log,manual,note}){const[code,setCode]=useState(''),[st,setS
     <div className="flex gap-2 mb-2"><input inputMode="numeric" className=${sm+' num'} aria-label="Barcode number" placeholder="Or type the barcode number" value=${code} onChange=${e=>setCode(e.target.value)} onKeyDown=${e=>e.key==='Enter'&&look(code)}/><${Btn} v="s" c="shrink-0" on=${()=>look(code)}>Look up<//></div>
     <${PickPhoto} c="w-full bg-transparent text-mute text-sm" on=${fromPhoto}><${Ic} n="camera" s=${16}/>Read a barcode from a photo<//>
     <p className="text-[11px] text-dim text-center mt-1">Product data from Open Food Facts, a free community database.</p></div>`}
-function MealTab({log}){const[st,setSt]=useState('idle'),[img,setImg]=useState(null),[it,setIt]=useState([]),[msg,setMsg]=useState('');
-  // Ask the server up front whether meal photos are switched on, so the setup note shows before anyone takes a photo.
-  useEffect(()=>{let live=true;fetch('api/food-photo',{cache:'no-store'}).then(r=>r.status===404?{ready:false}:r.json()).then(j=>{if(live&&j&&j.ready===false)setSt(s=>s==='idle'?'off':s)}).catch(()=>{});return()=>{live=false}},[]);
-  const go=async f=>{setSt('busy');setMsg('');try{const{url,data}=await shrink(f);setImg(url);
-      const r=await fetch('api/food-photo',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({image:data,lang:LANG})});
-      if(r.status===501||r.status===404){setSt('off');return}const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error((j.error||'Could not read the photo.')+' ('+r.status+')');
-      setIt((j.items||[]).map((x,i)=>({...x,i,g0:x.grams||1,g:String(Math.round(x.grams||0)),on:true})));setMsg(j.note||'');setSt('done')}
-    catch(e){setMsg(e.message||'');setSt('err')}};
-  const sc=x=>{const k=(+x.g||0)/(x.g0||1);return{kcal:Math.round(x.kcal*k),p:r1(x.protein*k),c:r1(x.carbs*k),f:r1(x.fat*k)}};
-  const on=it.filter(x=>x.on),tot=on.reduce((a,x)=>{const v=sc(x);return{kcal:a.kcal+v.kcal,p:r1(a.p+v.p),c:r1(a.c+v.c),f:r1(a.f+v.f)}},{kcal:0,p:0,c:0,f:0});
-  const pick=h`<${PickPhoto} c="w-full bg-pri text-onb btn-glow" on=${go}><${Ic} n="camera" s=${18}/>${img?'Try another photo':'Take or choose a photo'}<//>`;
-  return h`<div>${img?h`<img src=${img} alt="Your meal" className="w-full max-h-56 object-cover rounded-2xl mb-3"/>`:h`<div className="rounded-2xl bg-well p-5 mb-3 text-sm text-mute text-center"><div className="w-12 h-12 rounded-full bg-brand/15 text-brand flex items-center justify-center mx-auto mb-2"><${Ic} n="camera" s=${22}/></div>Snap your plate and Forge estimates each food, its portion and its macros. You can adjust the grams before adding.</div>`}
-    ${st==='busy'&&h`<div className="text-center text-sm text-mute py-4" role="status">Reading your plate…</div>`}
-    ${st==='off'&&h`<div className="rounded-xl bg-warn/10 text-warn text-sm p-3 mb-3"><div className="font-semibold mb-1">Meal photos are not set up yet</div><div>In Vercel, open the project's Settings, then Environment Variables. Add ANTHROPIC_API_KEY with a key from console.anthropic.com, then redeploy.</div></div>`}
-    ${st==='err'&&h`<div className="rounded-xl bg-bad/10 text-bad text-sm p-3 mb-3">${msg||'Could not read the photo. Try again with the whole plate in view.'}</div>`}
-    ${st==='done'&&(it.length?h`<div className="fadein">${it.map((x,j)=>h`<div key=${x.i} className="flex items-center gap-2 py-2 border-b border-line"><input type="checkbox" className="w-5 h-5 accent-[rgb(var(--brand))]" aria-label=${'Include '+x.name} checked=${x.on} onChange=${()=>setIt(it.map((y,k)=>k===j?{...y,on:!y.on}:y))}/><div className="flex-1 min-w-0"><div className="text-sm font-semibold truncate">${x.name}</div><div className="text-xs text-mute num">${sc(x).kcal} kcal · P ${sc(x).p} · C ${sc(x).c} · F ${sc(x).f}</div></div><input type="number" inputMode="decimal" className="w-16 bg-well rounded-lg px-2 py-1.5 text-center num" aria-label=${'Grams of '+x.name} value=${x.g} onChange=${e=>setIt(it.map((y,k)=>k===j?{...y,g:e.target.value}:y))}/><span className="text-xs text-mute">g</span></div>`)}
-        ${msg&&h`<p className="text-xs text-dim mt-2">${msg}</p>`}<p className="text-xs text-dim mt-1 mb-3">Photo estimates can be off by 20 to 30%, mostly from hidden oil and sauces.</p><${Macros} v=${tot}/>
-        <${Btn} c="w-full mb-2" dis=${!on.length} on=${()=>log(on.map(x=>({name:x.name+' · '+x.g+' g',...sc(x)})))}>Add to today<//></div>`:h`<div className="text-sm text-mute text-center py-3">${msg||'No food found in this photo.'}</div>`)}
-    ${st!=='busy'&&st!=='off'&&pick}</div>`}
 function FoodSheet({setS,close,note}){const[m,setM]=useState('manual'),[a,sA]=useState({name:'',kcal:'',p:'',c:'',f:''}),t=today();
   const est=Math.round(4*(+a.p||0)+4*(+a.c||0)+9*(+a.f||0));
   const log=list=>{const id=Date.now();setS(s=>({...s,nutrition:{...s.nutrition,[t]:[...(s.nutrition[t]||[]),...list.map((x,i)=>({id:id+i,name:x.name,kcal:Math.round(x.kcal),p:+x.p||0,c:+x.c||0,f:+x.f||0}))]}}));note('Added '+list.reduce((q,x)=>q+Math.round(x.kcal),0)+' kcal');close()};
   const add=()=>{const p=+a.p||0,c=+a.c||0,f=+a.f||0,kcal=+a.kcal||est;if(!kcal)return note('Enter calories or macros');log([{name:a.name.trim(),kcal,p,c,f}])};
-  return h`<${Sheet} t="Log food" x=${close}><${Seg} v=${m} set=${setM} o=${[['manual','Type it'],['scan','Barcode'],['photo','Meal photo']]}/>
+  return h`<${Sheet} t="Log food" x=${close}><${Seg} v=${m} set=${setM} o=${[['manual','Type it'],['scan','Barcode']]}/>
     ${m==='scan'&&h`<${BarcodeTab} log=${log} note=${note} manual=${()=>setM('manual')}/>`}
-    ${m==='photo'&&h`<${MealTab} log=${log}/>`}
     ${m==='manual'&&h`<div><input className=${sm+' mb-3'} aria-label="Food name" placeholder="What did you eat? (optional)" value=${a.name} onChange=${e=>sA({...a,name:e.target.value})}/>
     <div className="grid grid-cols-4 gap-2 mb-1">${[['kcal','kcal'],['p','Protein g'],['c','Carbs g'],['f','Fat g']].map(([k,l])=>h`<label key=${k} className="text-center"><input type="number" inputMode="decimal" className=${inp+' !px-1'} placeholder=${k==='kcal'&&est?String(est):'0'} value=${a[k]} onChange=${e=>sA({...a,[k]:e.target.value})}/><span className="text-[11px] text-mute">${l}</span></label>`)}</div>
     <p className="text-xs text-dim mb-4">Leave calories empty to calculate them from the macros.</p><${Btn} c="w-full mb-2" on=${add}>Add to today<//></div>`}<//>`}
@@ -447,7 +427,8 @@ function Settings({S,setS,note,rebuild,back,cat,retry,ask,sheet:setSheet}){const
     <${Btn} c="w-full mb-2" dis=${busy} on=${exp}>${busy?'Working…':'Export backup (JSON)'}<//><label className=${cls('tap block text-center rounded-xl px-4 py-3 font-semibold bg-well cursor-pointer',busy&&'opacity-40 pointer-events-none')}>Import backup<input type="file" accept="application/json,.json" className="hidden" onChange=${imp}/></label><//>
   <${Card} c="mb-3"><div className="font-bold mb-1">Exercise catalog</div><p className="text-sm text-mute mb-3">${cat.st==='ok'?cat.n+' exercises from the public-domain free-exercise-db are saved on this device.':cat.st==='loading'?'Downloading…':'Not downloaded yet.'}</p><${Btn} v="s" c="w-full" dis=${cat.st==='loading'} on=${()=>retry(true)}>${cat.st==='ok'?'Refresh catalog':'Download catalog'}<//><//>
   <${Btn} v="d" c="w-full mb-6" on=${wipe}>Delete all data<//>
-  <p className="text-xs text-dim text-center">Forge v4.4</p></div>`}
+  <${Card} c="mb-3 text-center"><div className="flex justify-center mb-2"><${Logo} s=${44}/></div><div className="font-bold">Forge</div><div className="text-sm text-mute">Created by Nir Amar</div>
+    <div className="text-xs text-dim mt-2">© ${COPY_YEAR} Nir Amar. All rights reserved.</div><div className="text-xs text-dim">The Forge name, logo, design, programs and code may not be copied or reused without permission.</div><div className="text-xs text-dim mt-2">Forge v4.4</div><//></div>`}
 
 // ───────── Plate calculator ─────────
 const PLC={25:'#EF4444',20:'#3B82F6',15:'#F5B83D',10:'#22C55E',5:'#F2F2F4',2.5:'#9CA3AF',1.25:'#6B7280'};

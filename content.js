@@ -1,3 +1,4 @@
+// Forge © 2026 Nir Amar. All rights reserved. Unauthorised copying or reuse is prohibited.
 // Coach guides by movement pattern: pro tips and common mistakes.
 const GUIDE={
 hpress:{t:['Pin your shoulder blades back and down before you unrack, and keep them there.','Lower under control (about 2 seconds) and touch the same spot every rep.','Drive your feet into the floor and press the weight back up over your shoulders.'],x:['Flaring elbows straight out to 90°, which loads the front of the shoulder.','Bouncing the weight off the chest to get through the hard part.','Letting the hips lift off the bench or the lower back sag on push-ups.']},

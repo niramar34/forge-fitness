@@ -1,3 +1,4 @@
+// Forge © 2026 Nir Amar. All rights reserved. Unauthorised copying or reuse is prohibited.
 // ───────── Exercise registry ─────────
 const MU={ch:'Chest',ba:'Back',sh:'Shoulders',bi:'Biceps',tr:'Triceps',qu:'Quads',ha:'Hamstrings',gl:'Glutes',ca:'Calves',co:'Core'};
 const GRP={push:['ch','sh','tr'],pull:['ba','bi'],lower:['qu','ha','gl','ca']};
