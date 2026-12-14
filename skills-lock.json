@@ -1,24 +1,10 @@
 {
   "skills": {
-    "banner-design": {
-      "commit": "dc798091282c826f85948d65968ac75492e62b9d",
-      "computedHash": "4b22f6f48afc6fcd72e6f3ae106a4dca11b33b88221efded1f5c62d8f9afb50d",
-      "skillPath": ".claude/skills/banner-design/SKILL.md",
-      "source": "nextlevelbuilder/ui-ux-pro-max-skill",
-      "sourceType": "github"
-    },
     "brainstorming": {
       "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
       "computedHash": "4629ff83020929b4b2d17fe119a97f68146dc4b183f1c25294c6ed6282dd5789",
       "skillPath": "skills/brainstorming/SKILL.md",
       "source": "obra/superpowers",
-      "sourceType": "github"
-    },
-    "brand": {
-      "commit": "dc798091282c826f85948d65968ac75492e62b9d",
-      "computedHash": "0bb282ea89391e8709f5d637d733d4b831178a08cddc31325f0500306cd6ae51",
-      "skillPath": ".claude/skills/brand/SKILL.md",
-      "source": "nextlevelbuilder/ui-ux-pro-max-skill",
       "sourceType": "github"
     },
     "code-review-and-quality": {
@@ -33,48 +19,6 @@
       "computedHash": "48e59225ea45232623e47d35d4ac6028fb2f37a9fbbc0563313d67bab448f664",
       "skillPath": "skills/code-simplification/SKILL.md",
       "source": "addyosmani/agent-skills",
-      "sourceType": "github"
-    },
-    "context7-cli": {
-      "commit": "9ff8295b8bb4a2be626396ad502943d98c291dad",
-      "computedHash": "457b507354654aab4fb238bec9672adfad7c0185f510903e3954184113c9d3eb",
-      "skillPath": "skills/context7-cli/SKILL.md",
-      "source": "upstash/context7",
-      "sourceType": "github"
-    },
-    "context7-mcp": {
-      "commit": "9ff8295b8bb4a2be626396ad502943d98c291dad",
-      "computedHash": "8105830ecd307bf52bb7174e42a67a629cdb85a378d6e092145c8d5b8c7ab400",
-      "skillPath": "skills/context7-mcp/SKILL.md",
-      "source": "upstash/context7",
-      "sourceType": "github"
-    },
-    "design": {
-      "commit": "dc798091282c826f85948d65968ac75492e62b9d",
-      "computedHash": "9ae95b3297d9fb2ab5149e46d4819183072f9c977fa9db3df1d87686c57850c3",
-      "skillPath": ".claude/skills/design/SKILL.md",
-      "source": "nextlevelbuilder/ui-ux-pro-max-skill",
-      "sourceType": "github"
-    },
-    "design-system": {
-      "commit": "dc798091282c826f85948d65968ac75492e62b9d",
-      "computedHash": "e18c068a2f22c82aac10cd2ea946720acc54c26a6c1cb93031106fe163766730",
-      "skillPath": ".claude/skills/design-system/SKILL.md",
-      "source": "nextlevelbuilder/ui-ux-pro-max-skill",
-      "sourceType": "github"
-    },
-    "diagnosing-superpowers": {
-      "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
-      "computedHash": "4a94f65ff15b1cce6815102917a0b15b545e98fc0e7ada7b73b1ef3d2ac9dc00",
-      "skillPath": "skills/diagnosing-superpowers/SKILL.md",
-      "source": "obra/superpowers",
-      "sourceType": "github"
-    },
-    "discovery-process": {
-      "commit": "222e27f4101d38146583874a92720593679dd809",
-      "computedHash": "aac4c82a3315c1e36f88420a493a1096fcf176bca1f93639ca4e6bb6d0b22f0a",
-      "skillPath": "skills/discovery-process/SKILL.md",
-      "source": "deanpeters/product-manager-skills",
       "sourceType": "github"
     },
     "dispatching-parallel-agents": {
@@ -140,13 +84,6 @@
       "source": "obra/superpowers",
       "sourceType": "github"
     },
-    "slides": {
-      "commit": "dc798091282c826f85948d65968ac75492e62b9d",
-      "computedHash": "059825b15a508a5f1533ab646f968ffcbcdbb8eadd76c2d122151bfbcf19d287",
-      "skillPath": ".claude/skills/slides/SKILL.md",
-      "source": "nextlevelbuilder/ui-ux-pro-max-skill",
-      "sourceType": "github"
-    },
     "subagent-driven-development": {
       "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
       "computedHash": "a0ffb1420e28c615ca447f4c8c74f27da5b8668d725d3e27a83dcadcb8d7aa72",
@@ -166,13 +103,6 @@
       "computedHash": "2782702b2cf69ace085ed30d067b6f8bfd2d777ad51770fc5bdae9cb5c1b5c04",
       "skillPath": "skills/test-driven-development/SKILL.md",
       "source": "obra/superpowers",
-      "sourceType": "github"
-    },
-    "ui-styling": {
-      "commit": "dc798091282c826f85948d65968ac75492e62b9d",
-      "computedHash": "350af38fe20aa46c8730831aade285b7e8061c949747bc1b9ee64d6e2162e611",
-      "skillPath": ".claude/skills/ui-styling/SKILL.md",
-      "source": "nextlevelbuilder/ui-ux-pro-max-skill",
       "sourceType": "github"
     },
     "ui-ux-pro-max": {
@@ -228,13 +158,6 @@
       "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
       "computedHash": "58676190e2cbcc46fcf09e3046b68bbc9d0ef2d8efad9401ee889005a39384d3",
       "skillPath": "skills/writing-plans/SKILL.md",
-      "source": "obra/superpowers",
-      "sourceType": "github"
-    },
-    "writing-skills": {
-      "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
-      "computedHash": "0b3c39bc6c169f920c6032b7ff65149f08e8c3bb645d2601c5e5c7cfceba94a2",
-      "skillPath": "skills/writing-skills/SKILL.md",
       "source": "obra/superpowers",
       "sourceType": "github"
     }
