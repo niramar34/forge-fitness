@@ -324,7 +324,7 @@ function Settings({S,setS,note,rebuild,back,cat,retry,ask}){const[busy,setBusy]=
     <${Btn} c="w-full mb-2" dis=${busy} on=${exp}>${busy?'Working…':'Export backup (JSON)'}<//><label className=${cls('tap block text-center rounded-xl px-4 py-3 font-semibold bg-well cursor-pointer',busy&&'opacity-40 pointer-events-none')}>Import backup<input type="file" accept="application/json,.json" className="hidden" onChange=${imp}/></label><//>
   <${Card} c="mb-3"><div className="font-bold mb-1">Exercise catalog</div><p className="text-sm text-mute mb-3">${cat.st==='ok'?cat.n+' exercises from the public-domain free-exercise-db are saved on this device.':cat.st==='loading'?'Downloading…':'Not downloaded yet.'}</p><${Btn} v="s" c="w-full" dis=${cat.st==='loading'} on=${()=>retry(true)}>${cat.st==='ok'?'Refresh catalog':'Download catalog'}<//><//>
   <${Btn} v="d" c="w-full mb-6" on=${wipe}>Delete all data<//>
-  <p className="text-xs text-dim text-center">Overload v4.0</p></div>`}
+  <p className="text-xs text-dim text-center">Overload v4.0.1</p></div>`}
 
 // ───────── Plate calculator ─────────
 const PLC={25:'#EF4444',20:'#3B82F6',15:'#F5B83D',10:'#22C55E',5:'#F2F2F4',2.5:'#9CA3AF',1.25:'#6B7280'};
