@@ -26,3 +26,18 @@ Free, no account, and the data stays on your device. Strength score adjusted for
 4. Multi-week periodized blocks with automatic deload weeks.
 5. A circuit/interval timer for the conditioning programs.
 6. Optional cloud sync and accounts, which coaching and community features would need.
+
+## Round 2: more ideas from the market (Hevy, Strong, Fitbod, Ladder, 1st Phorm)
+Ranked by value for effort.
+1. **kg/lb switch.** Every major tracker has one.
+2. **Hebrew and right-to-left layout.** Opens the Israeli market, which most competitors don't serve well.
+3. **Keep the screen awake during workouts, plus a rest-timer alert** that fires when the phone is locked (Strong, Hevy).
+4. **More set types.** Drop sets and failure sets, and a rest time per exercise (Strong, Hevy).
+5. **Import from Strong or Hevy (CSV), and CSV export.** This lowers the cost of switching to Forge.
+6. **Monthly recap.** Volume, PRs and muscle split as a shareable card (Hevy).
+7. **Periodized blocks with automatic deload weeks and RPE targets** (JuggernautAI, Strong).
+8. **Food database with barcode scanning** using Open Food Facts (1st Phorm).
+9. **App-store versions of Forge.** Wrapping the web app (for example with Capacitor) would add Apple Health / Health Connect sync, a watch app and widgets (Hevy, Strong).
+10. **Social features.** Friends, a feed, challenges and leaderboards (Hevy, Ladder). Needs accounts and a server.
+11. **Short video demos per exercise** (Caliber, Fitbod).
+12. **AI coach chat** for questions about your plan and progress (Fitbod, Hevy's assistant integrations).
