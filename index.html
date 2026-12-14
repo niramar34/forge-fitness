@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Forge">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('forge:theme')||'ember'}catch(e){}</script>
 <script>tailwind.config={theme:{extend:{colors:{ink:'rgb(var(--ink) / <alpha-value>)',card:'rgb(var(--card) / <alpha-value>)',well:'rgb(var(--well) / <alpha-value>)',line:'var(--line)',brand:'rgb(var(--brand) / <alpha-value>)',pri:'rgb(var(--brand) / <alpha-value>)',onb:'#0C0D10',ok:'#22C55E',warn:'#F5B83D',bad:'#F43F5E',mute:'rgb(var(--mute) / <alpha-value>)',dim:'rgb(var(--dim) / <alpha-value>)',fg:'rgb(var(--fg) / <alpha-value>)'}}}}</script>
@@ -23,7 +23,7 @@
 .btn-glow{box-shadow:0 8px 24px -10px rgb(var(--brand)/.7)}
 html,body{background:rgb(var(--ink));color:rgb(var(--fg))}
 body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none;padding-top:env(safe-area-inset-top)}
-.d{font-family:'Big Shoulders Display','Arial Narrow',Impact,sans-serif;font-weight:800;letter-spacing:.005em}
+.d{font-family:'Big Shoulders Display','Heebo','Arial Narrow',Impact,sans-serif;font-weight:800;letter-spacing:.005em}
 .plate{animation:roll 1s cubic-bezier(.2,.85,.25,1);transform-box:fill-box;transform-origin:center}
 @keyframes roll{from{transform:translateX(-55%) rotate(-220deg);opacity:0}}
 .num{font-variant-numeric:tabular-nums}
@@ -42,12 +42,13 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
 .noscroll::-webkit-scrollbar{display:none}.noscroll{scrollbar-width:none}
 @keyframes up{from{transform:translateY(100%)}to{transform:none}}@keyframes down{to{transform:translateY(100%)}}
 @keyframes fade{from{opacity:0}}@keyframes fadeout{to{opacity:0}}@keyframes pop{from{transform:scale(.85);opacity:0}}
+[lang=he] body{font-family:'Heebo',-apple-system,'Segoe UI',Roboto,sans-serif}[lang=he] .d{font-family:'Heebo',sans-serif;font-weight:800;letter-spacing:-.01em}[dir=rtl] .flip{transform:scaleX(-1)}[dir=rtl] .ltr{direction:ltr;unicode-bidi:isolate}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head><body><div id="root"><div style="display:flex;height:80vh;align-items:center;justify-content:center;color:#858A96;font:600 14px system-ui">Loading Forge…</div></div>
 <script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
-<script src="exercises.js"></script><script src="content.js"></script><script src="logic.js"></script><script src="ui.js"></script><script src="app.js"></script>
+<script src="exercises.js"></script><script src="content.js"></script><script src="logic.js"></script><script src="i18n.js"></script><script src="he.js"></script><script src="ui.js"></script><script src="app.js"></script>
 <script>if(!window.React||!window.ReactDOM||!window.htm)document.getElementById('root').innerHTML='<div style="display:flex;flex-direction:column;gap:14px;height:80vh;align-items:center;justify-content:center;text-align:center;padding:24px;color:#F2F2F4;font:600 15px system-ui">Forge could not load. Connect to the internet once so it can be saved for offline use.<button onclick="location.reload()" style="font:inherit;color:#fff;background:#FF6B35;color:#0C0D10;border:0;border-radius:12px;padding:12px 20px">Try again</button></div>'</script>
 </body></html>

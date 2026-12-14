@@ -109,7 +109,7 @@ const dk=d=>{d=new Date(d);return d.getFullYear()+'-'+String(d.getMonth()+1).pad
 // First day of the week: 0 = Sunday (default), 1 = Monday. Set from the profile on every render.
 let WEEK0=0;
 const mon=d=>{d=new Date(d);d.setHours(12,0,0,0);d.setDate(d.getDate()-((d.getDay()-WEEK0+7)%7));return d};
-const DOW=(i)=>'SMTWTFS'[(i+WEEK0)%7];
+const DOW=(i)=>(LANG==='he'?'אבגדהוש':'SMTWTFS')[(i+WEEK0)%7];
 const WD={2:[1,4],3:[1,3,5],4:[1,2,4,5],5:[1,2,3,5,6],6:[1,2,3,4,5,6]};
 function mkSched(n,days,wd){const W=Array.isArray(wd)&&wd.length?wd:(WD[days]||WD[3]);const s={},d=new Date();d.setHours(12,0,0,0);let i=0;for(let k=0;k<182;k++){if(W.includes(d.getDay()))s[dk(d)]={d:i++%n};d.setDate(d.getDate()+1)}return s}
 // Approximate weekly working-set landmarks [MEV, MAV low, MAV high]; secondary muscles count half a set.
@@ -156,6 +156,29 @@ const BARBELL=/barbell|back squat|front squat|^deadlift|sumo deadlift|overhead p
 const isBarbell=x=>x.src==='fdb'?x.eqName==='barbell':x.e==='g'&&BARBELL.test(x.n);
 function plates(total,bar=20,set=[25,20,15,10,5,2.5,1.25]){let side=(total-bar)/2;const out=[];if(!(side>0))return{out,left:0};for(const p of set){while(side>=p-1e-9){out.push(p);side-=p}}return{out,left:Math.round(side*2*100)/100}}
 
+// ───────── Training blocks, easy (deload) weeks and recaps ─────────
+// A block is N weeks; with auto on, the last week is an easy week. S.deloadWk forces an easy week now.
+function blockInfo(S,now=new Date()){const b=S.block;const wk=dk(mon(now));const forced=S.deloadWk===wk;if(!b||!b.len)return forced?{n:null,len:null,deload:true,forced:true}:null;
+  const w=Math.max(0,Math.round((mon(now)-mon(b.start+'T12:00:00'))/(7*864e5))),n=w%b.len+1;return{n,len:b.len,deload:forced||(b.auto!==false&&n===b.len),forced,left:b.len-n}}
+// Signs that an easy week would help. Returns reasons; suggest when there are 2 or more.
+function deloadSignals(S,now=Date.now()){const out=[],P={bw:S.profile.bw,age:S.profile.age||30,sex:S.profile.sex||'m'};
+  const rd=Object.entries(S.ready||{}).filter(([k])=>now-new Date(k+'T12:00:00')<7*864e5).map(([,v])=>v);
+  if(rd.length>=2&&rd.reduce((a,b)=>a+b,0)/rd.length<45)out.push('Your readiness has been low this week');
+  const recent=S.sessions.filter(s=>now-new Date(s.date)<35*864e5),ids=[...new Set(recent.flatMap(s=>s.sets.filter(t=>!t.wu).map(t=>t.ex)))];let stalled=0;
+  ids.forEach(id=>{if(X(id).mode==='time')return;const h=exHistory(recent,id,P.bw).map(q=>q.e1);if(h.length<3)return;const last3=h.slice(-3),before=Math.max(...h.slice(0,-3),0);if(Math.max(...last3)<=Math.max(before,last3[0])*1.005)stalled++});
+  if(stalled>=3)out.push(stalled+' lifts have not improved in their last 3 sessions');
+  let wks=0,d=mon(new Date(now));const c={};S.sessions.forEach(s=>{const k=dk(mon(s.date));c[k]=(c[k]||0)+1});const last=S.lastDeload||'';
+  while((c[dk(d)]||0)>0&&dk(d)>last){wks++;d.setDate(d.getDate()-7)}
+  if(wks>=6)out.push('You have trained hard for '+wks+' weeks in a row without an easy week');
+  return out}
+// Summary of one calendar month for the recap card.
+function recap(S,y,m){const P={bw:S.profile.bw,age:S.profile.age||30,sex:S.profile.sex||'m'},a=new Date(y,m,1),b=new Date(y,m+1,1);
+  const ss=S.sessions.filter(s=>{const d=new Date(s.date);return d>=a&&d<b}),prior=S.sessions.filter(s=>new Date(s.date)<a),work=ss.flatMap(s=>s.sets.filter(t=>!t.wu));
+  const vol=work.reduce((x,t)=>x+(+t.w||0)*(+t.r||0),0),mv=setVol(work),top=Object.keys(mv).sort((p,q)=>mv[q]-mv[p]).filter(k=>mv[k]>0).slice(0,3);
+  const before=bestMap(prior,P.bw),now=bestMap(ss,P.bw),gains=Object.keys(now).map(k=>{const id=isNaN(k)?k:+k;return{id,now:now[k],was:before[k]||0}}).filter(g=>g.was&&g.now>g.was).sort((p,q)=>(q.now/q.was)-(p.now/p.was)).slice(0,3);
+  const days=new Set(ss.map(s=>dk(s.date))).size,mins=ss.reduce((x,s)=>x+(s.dur||0),0),prs=work.filter(t=>t.pr).length,cardio=(S.cardio||[]).filter(c=>{const d=new Date(c.day+'T12:00:00');return d>=a&&d<b});
+  return{y,m,n:ss.length,days,vol,sets:work.length,mins,prs,top,mv,gains,cardio:cardio.length,cardioMin:cardio.reduce((x,c)=>x+c.min,0)}}
+
 // ───────── Storage: IndexedDB (overload_db) with in-memory fallback ─────────
 const DB=(()=>{let db=null;const mem={kv:{},photos:{}};
   const open=()=>new Promise(res=>{try{const r=indexedDB.open('overload_db',1);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('kv'))d.createObjectStore('kv');if(!d.objectStoreNames.contains('photos'))d.createObjectStore('photos',{keyPath:'id'})};r.onsuccess=()=>{db=r.result;res(true)};r.onerror=()=>res(false);r.onblocked=()=>res(false)}catch(e){res(false)}});
@@ -195,4 +218,4 @@ async function readBackup(d){let state,photos=null;
   if(photos){await DB.clear('photos');for(const p of photos){if(typeof p.data==='string'&&p.data.startsWith('data:image/'))await DB.put('photos',{id:p.id,day:p.day,pose:p.pose||'Front',blob:await dataToBlob(p.data)})}}
   return state}
 
-if(typeof module!=='undefined')module.exports={gen,quickGen,safePlan,rankPrograms,recovery,nextTarget,plates,readyScore,EX,X,e1,liftScore,ageF,bestMap,muscleScores,summarize,progPlan,mkSched,weekVol,dk};
+if(typeof module!=='undefined')module.exports={gen,blockInfo,deloadSignals,recap,quickGen,safePlan,rankPrograms,recovery,nextTarget,plates,readyScore,EX,X,e1,liftScore,ageF,bestMap,muscleScores,summarize,progPlan,mkSched,weekVol,dk};

@@ -1,8 +1,8 @@
 const{useState,useEffect,useRef,useMemo}=React;const h=htm.bind(React.createElement);
 const cls=(...a)=>a.filter(Boolean).join(' ');
-const fd=d=>new Date(d).toLocaleDateString(undefined,{month:'short',day:'numeric'});
-const fmtDay=k=>new Date(k+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'});
-const kg=v=>Math.round(v).toLocaleString();
+const fd=d=>new Date(d).toLocaleDateString(LOCALE(),{month:'short',day:'numeric'});
+const fmtDay=k=>new Date(k+'T12:00:00').toLocaleDateString(LOCALE(),{weekday:'long',month:'short',day:'numeric'});
+const kg=v=>Math.round(v).toLocaleString(LOCALE());
 // One shared AudioContext. Browsers start it suspended unless it is created or resumed inside a tap,
 // so audio() is also called from the "complete set" tap to unlock the rest-timer beep.
 let _ac=null;const audio=()=>{try{_ac=_ac||new(window.AudioContext||window.webkitAudioContext)();if(_ac.state==='suspended')_ac.resume()}catch(e){}return _ac};
@@ -23,7 +23,7 @@ setTheme((()=>{try{return localStorage.getItem('forge:theme')}catch(e){}})()||'e
 
 // ───────── Icons (original line icons, 24px grid) ─────────
 const P={home:'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',cal:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',chart:'M4 20V10M10 20V4M16 20v-7M22 20H2',body:'M12 3a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM5 10l7 1 7-1M12 11v4l-3 6M12 15l3 6',book:'M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 5v16M8 7h7',plus:'M12 5v14M5 12h14',x:'M6 6l12 12M18 6L6 18',swap:'M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7',up:'M12 19V5M6 11l6-6 6 6',down:'M12 5v14M6 13l6 6 6-6',play:'M7 4l13 8-13 8z',pause:'M7 4h3v16H7zM14 4h3v16h-3z',prev:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',link:'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',share:'M12 3v12M7 8l5-5 5 5M5 13v7h14v-7',camera:'M4 8h3l2-3h6l2 3h3v11H4zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z',check:'M5 12l5 5 9-10',trophy:'M8 4h8v5a4 4 0 0 1-8 0zM8 6H4v1a3 3 0 0 0 4 3M16 6h4v1a3 3 0 0 1-4 3M12 13v4M8 21h8M10 17h4v4h-4z',flame:'M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-7 2 1 3 3 3 5 1-2 0-5 0-8z',gear:'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM19 12l2-1-1-3-2 .2-1.3-1.3L17 5l-3-1-1 2h-2L10 4 7 5l.3 2L6 8.3 4 8 3 11l2 1v0l-2 1 1 3 2-.2 1.3 1.3L7 19l3 1 1-2h2l1 2 3-1-.3-2 1.3-1.3 2 .3 1-3z',trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',dots:'M5 12h.01M12 12h.01M19 12h.01',video:'M3 6h12v12H3zM15 10l6-3v10l-6-3',cap:'M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5M22 9v6',info:'M12 8h.01M11 12h1v5h1M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',edit:'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2',bolt:'M13 2L4 14h7l-1 8 9-12h-7z'};
-const Ic=({n,s=20,c='',w=2})=>h`<svg viewBox="0 0 24 24" width=${s} height=${s} className=${c} fill="none" stroke="currentColor" strokeWidth=${w} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d=${P[n]}/></svg>`;
+const Ic=({n,s=20,c='',w=2})=>h`<svg viewBox="0 0 24 24" width=${s} height=${s} className=${(n==='prev'||n==='next'?'flip ':'')+c} fill="none" stroke="currentColor" strokeWidth=${w} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d=${P[n]}/></svg>`;
 
 // Brand mark: a bumper plate with a rising arrow breaking out of it (progressive overload).
 const Logo=({s=32})=>h`<svg viewBox="0 0 100 100" width=${s} height=${s} aria-hidden="true" className="shrink-0" dangerouslySetInnerHTML=${{__html:'<rect width="100" height="100" rx="24" fill="#17110E"/><defs><linearGradient id="lgE" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#E8432A"/><stop offset=".5" stop-color="#FF6B35"/><stop offset="1" stop-color="#FFB547"/></linearGradient><radialGradient id="lgG" cx=".5" cy=".45" r=".75"><stop offset="0" stop-color="#2A140C"/><stop offset="1" stop-color="#0C0D10"/></radialGradient></defs><g transform="translate(50 50) scale(1) translate(-50 -50)"><circle cx="45" cy="55" r="28" fill="none" stroke="url(#lgE)" stroke-width="12.5" stroke-dasharray="150 26" stroke-dashoffset="-35" transform="rotate(-90 45 55)"/><circle cx="45" cy="55" r="8.5" fill="url(#lgE)"/><path d="M51 49 L79 21" stroke="#0C0D10" stroke-width="15" stroke-linecap="round"/><path d="M51 49 L76 24" stroke="#FFF4EC" stroke-width="8.5" stroke-linecap="round"/><path d="M62 18 L84 16 L82 38 Z" fill="#FFF4EC" stroke="#FFF4EC" stroke-width="3" stroke-linejoin="round"/></g>'}}></svg>`;
@@ -121,9 +121,12 @@ function Player({x}){const fr=(x.img||[]).map(imgUrl);const[i,setI]=useState(0),
   <a href=${yt} target="_blank" rel="noopener noreferrer" className="tap mt-3 w-full rounded-xl px-4 py-3 font-semibold bg-well text-fg flex items-center justify-center gap-2"><${Ic} n="video" s=${18}/>Watch video tutorial</a></div>`}
 
 // ───────── Floating rest timer pill ─────────
+// When the app is in the background, a notification tells you rest is over (needs permission, asked in Settings).
+function restNotify(){try{if(document.visibilityState==='visible'||!('Notification' in window)||Notification.permission!=='granted'||localStorage.getItem('forge:restNotify')==='0')return;
+  navigator.serviceWorker&&navigator.serviceWorker.ready.then(r=>r.showNotification(T('Rest is over'),{body:T('Time for your next set'),tag:'forge-rest',renotify:true,vibrate:[200,100,200],icon:'icon-192.png',badge:'icon-192.png'}))}catch(e){}}
 const Rest=React.memo(function Rest({end,total,set}){const[n,setN]=useState(Date.now());useEffect(()=>{const i=setInterval(()=>setN(Date.now()),250);return()=>clearInterval(i)},[]);
   const left=Math.ceil((end-n)/1000),over=left<=0,p=Math.max(0,Math.min(1,(end-n)/(total||1))),clock=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
-  useEffect(()=>{if(over){buzz([200,100,200]);beep();const t=setTimeout(()=>set(0),1500);return()=>clearTimeout(t)}},[over]);
+  useEffect(()=>{if(over){buzz([200,100,200]);beep();restNotify();const t=setTimeout(()=>set(0),1500);return()=>clearTimeout(t)}},[over]);
   const b='tap h-11 min-w-[44px] px-3 rounded-full bg-white/10 text-sm font-bold num';
   return h`<div className="fixed left-0 right-0 z-30 px-3 pointer-events-none" style=${{bottom:'calc(70px + env(safe-area-inset-bottom))'}}><div className="pop pointer-events-auto max-w-md mx-auto rounded-full bg-well/95 border border-line shadow-2xl flex items-center gap-2 pl-2 pr-1.5 py-1.5" style=${{backdropFilter:'blur(12px)',WebkitBackdropFilter:'blur(12px)'}}>
     <svg viewBox="0 0 36 36" className="w-10 h-10 shrink-0" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke=${TH.grid} strokeWidth="3.5"/><circle cx="18" cy="18" r="15" fill="none" stroke=${over?'#22C55E':TH.brand} strokeWidth="3.5" strokeLinecap="round" strokeDasharray="94.2" strokeDashoffset=${94.2*(1-p)} transform="rotate(-90 18 18)"/></svg>
@@ -134,7 +137,7 @@ const Rest=React.memo(function Rest({end,total,set}){const[n,setN]=useState(Date
 async function drawShareCard(sum){try{await document.fonts.load('800 60px "Big Shoulders Display"')}catch(e){}
   const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),F=(w,s)=>`${w} ${s}px "Big Shoulders Display", -apple-system, Helvetica, Arial, sans-serif`;
   g.fillStyle=TH.ink;g.fillRect(0,0,W,H);const rg=g.createRadialGradient(W-120,140,20,W-120,140,700);rg.addColorStop(0,'rgba('+TH.rgb+',.45)');rg.addColorStop(1,'rgba('+TH.rgb+',0)');g.fillStyle=rg;g.fillRect(0,0,W,H);
-  g.fillStyle=TH.brand;g.font=F(800,40);g.fillText('FORGE',80,120);g.fillStyle=TH.mute;g.font=F(600,34);g.textAlign='right';g.fillText(new Date(sum.date).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}),W-80,120);g.textAlign='left';
+  g.fillStyle=TH.brand;g.font=F(800,40);g.fillText('FORGE',80,120);g.fillStyle=TH.mute;g.font=F(600,34);g.textAlign='right';g.fillText(new Date(sum.date).toLocaleDateString(LOCALE(),{weekday:'short',month:'short',day:'numeric'}),W-80,120);g.textAlign='left';
   g.fillStyle=TH.fg;g.font=F(800,92);let title=sum.name;while(g.measureText(title).width>W-160&&title.length>4)title=title.slice(0,-2);if(title!==sum.name)title+='…';g.fillText(title,80,270);
   const st=[[kg(sum.vol)+' kg','Volume'],[Math.max(1,sum.dur)+' min','Duration'],[sum.sets+'','Sets']];
   st.forEach(([v,l],i)=>{const x=80+i*320;g.fillStyle=TH.card;g.beginPath();g.roundRect?g.roundRect(x,330,290,170,28):g.rect(x,330,290,170);g.fill();g.fillStyle=TH.fg;g.font=F(800,56);g.fillText(v,x+30,420);g.fillStyle=TH.mute;g.font=F(600,30);g.fillText(l,x+30,470)});
@@ -144,6 +147,21 @@ async function drawShareCard(sum){try{await document.fonts.load('800 60px "Big S
     g.textAlign='right';g.fillStyle='#10B981';g.font=F(800,40);g.fillText(p.kind==='time'?p.val+' s':Math.round(p.val)+' kg e1RM',W-112,y+60);g.fillStyle=TH.mute;g.font=F(600,26);g.fillText(p.kind==='time'?'+'+(p.val-p.prev)+' s':p.w+' × '+p.r+'  (+'+Math.round(p.val-p.prev)+' kg)',W-112,y+98);g.textAlign='left';y+=120});
   g.fillStyle=TH.dim;g.font=F(600,28);g.fillText('Logged with Forge',80,H-80);
   return new Promise(r=>c.toBlob(r,'image/png'))}
+// Monthly recap image (1080×1350).
+async function drawRecapCard(r,title){try{await document.fonts.load('800 60px "Big Shoulders Display"')}catch(e){}
+  const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),F=(w,s)=>`${w} ${s}px "Big Shoulders Display", "Heebo", -apple-system, Helvetica, Arial, sans-serif`;
+  const rtl=LANG==='he';g.direction=rtl?'rtl':'ltr';const L=rtl?W-80:80,R=rtl?80:W-80,al=rtl?'right':'left',ar=rtl?'left':'right';
+  g.fillStyle=TH.ink;g.fillRect(0,0,W,H);const rg=g.createRadialGradient(W-160,160,20,W-160,160,760);rg.addColorStop(0,'rgba('+TH.rgb+',.5)');rg.addColorStop(1,'rgba('+TH.rgb+',0)');g.fillStyle=rg;g.fillRect(0,0,W,H);
+  g.textAlign=al;g.fillStyle=TH.brand;g.font=F(800,40);g.fillText('FORGE · '+T('MONTHLY RECAP'),L,120);
+  g.fillStyle=TH.fg;g.font=F(800,110);g.fillText(title,L,250);
+  const st=[[r.n,T('workouts')],[r.days,T('days trained')],[kg(r.vol),T('kg lifted')],[r.sets,T('sets')],[Math.round(r.mins/60*10)/10,T('hours')],[r.prs,T('PRs')]];
+  st.forEach(([v,l],i)=>{const col=i%3,row=Math.floor(i/3),w=290,x=rtl?W-80-w-col*320:80+col*320,y=320+row*200;g.fillStyle=TH.card;g.beginPath();g.roundRect?g.roundRect(x,y,w,170,28):g.rect(x,y,w,170);g.fill();
+    g.textAlign=al;g.fillStyle=i===5?'#22C55E':TH.fg;g.font=F(800,64);g.fillText(String(v),rtl?x+w-30:x+30,y+90);g.fillStyle=TH.mute;g.font=F(600,30);g.fillText(l,rtl?x+w-30:x+30,y+140)});
+  let y=770;if(r.gains.length){g.fillStyle=TH.fg;g.font=F(800,48);g.textAlign=al;g.fillText(T('Biggest gains'),L,y);y+=30;
+    r.gains.forEach(q=>{y+=18;g.fillStyle=TH.card;g.beginPath();g.roundRect?g.roundRect(80,y,W-160,92,24):g.rect(80,y,W-160,92);g.fill();g.textAlign=al;g.fillStyle=TH.fg;g.font=F(700,36);let n=X(q.id).n;while(g.measureText(n).width>560&&n.length>4)n=n.slice(0,-2);g.fillText(n,rtl?W-116:116,y+60);
+      g.direction='ltr';g.textAlign=rtl?'left':'right';g.fillStyle='#22C55E';g.font=F(800,40);g.fillText('+'+Math.round(q.now-q.was)+' '+T('kg'),rtl?116:W-116,y+60);g.direction=rtl?'rtl':'ltr';y+=92})}
+  if(r.top.length){y=Math.min(y+75,H-150);g.textAlign=al;g.fillStyle=TH.mute;g.font=F(600,34);g.fillText(T('Most trained')+': '+r.top.map(m=>T(MU[m])).join(', '),L,y)}
+  g.textAlign=al;g.fillStyle=TH.dim;g.font=F(600,28);g.fillText(T('Made with Forge'),L,H-80);return new Promise(res=>c.toBlob(res,'image/png'))}
 async function shareBlob(blob,name){const file=new File([blob],name,{type:'image/png'});
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Forge workout'});return 'shared'}}catch(e){if(e&&e.name==='AbortError')return 'cancel'}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);return 'saved'}
