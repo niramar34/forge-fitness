@@ -2,28 +2,30 @@
 <html lang="en"><head>
 <meta charset="utf-8"><title>Overload</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="Overload — strength training log, plans and progress.">
-<meta name="theme-color" content="#0B0F17"><link rel="manifest" href="manifest.json">
-<link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="description" content="Overload — personalised strength plans, smart targets and progress tracking.">
+<meta name="theme-color" content="#0C0D10"><link rel="manifest" href="manifest.json" crossorigin="use-credentials">
+<link rel="icon" type="image/svg+xml" href="icon.svg"><link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Overload">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-<script>tailwind.config={theme:{extend:{colors:{ink:'#0B0F17',card:'#131A26',well:'#1B2433',line:'rgba(255,255,255,0.08)',brand:'#3B82F6',pri:'#2563EB',ok:'#10B981',warn:'#F59E0B',bad:'#F87171',mute:'#8A96A8',dim:'#808DA1',fg:'#E8EDF5'}}}}</script>
+<script>tailwind.config={theme:{extend:{colors:{ink:'#0C0D10',card:'#16171C',well:'#1F2128',line:'rgba(255,255,255,0.07)',brand:'#FF6B35',pri:'#FF6B35',ok:'#22C55E',warn:'#F5B83D',bad:'#F43F5E',mute:'#9EA2AD',dim:'#858A96',fg:'#F2F2F4'}}}}</script>
 <style>
 :root{color-scheme:dark}
-html,body{background:#0B0F17;color:#E8EDF5}
+html,body{background:#0C0D10;color:#F2F2F4}
 body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none;padding-top:env(safe-area-inset-top)}
 .d{font-family:'Big Shoulders Display','Arial Narrow',Impact,sans-serif;font-weight:800;letter-spacing:.005em}
 .plate{animation:roll 1s cubic-bezier(.2,.85,.25,1);transform-box:fill-box;transform-origin:center}
 @keyframes roll{from{transform:translateX(-55%) rotate(-220deg);opacity:0}}
 .num{font-variant-numeric:tabular-nums}
-input,select,textarea{outline:none;font-size:16px}input:focus,select:focus,textarea:focus{box-shadow:0 0 0 2px #3B82F6}
-button:focus-visible,a:focus-visible,label:focus-visible{outline:2px solid #3B82F6;outline-offset:2px}
+input,select,textarea{outline:none;font-size:16px}input:focus,select:focus,textarea:focus{box-shadow:0 0 0 2px #FF6B35}
+button:focus-visible,a:focus-visible,label:focus-visible{outline:2px solid #FF6B35;outline-offset:2px}
 input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
-.hair{border:1px solid rgba(255,255,255,.08)}
-.scrim{background:rgba(5,8,14,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);animation:fade .22s ease-out}
+.hair{border:1px solid rgba(255,255,255,.07)}
+.hero{background:radial-gradient(120% 80% at 100% 0%,rgba(255,107,53,.22),transparent 60%),linear-gradient(180deg,#1A1B21,#141519);border:1px solid rgba(255,140,90,.18);box-shadow:0 20px 50px -30px rgba(255,107,53,.45)}
+.fadein{animation:fadein .35s cubic-bezier(.2,.9,.25,1)}@keyframes fadein{from{opacity:0;transform:translateY(8px)}}
+.scrim{background:rgba(6,6,8,.6);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);animation:fade .22s ease-out}
 .sheet{animation:up .32s cubic-bezier(.2,.9,.25,1);padding-bottom:calc(16px + env(safe-area-inset-bottom))}
 .scrim.out{animation:fadeout .2s ease-in forwards}.scrim.out .sheet{animation:down .22s ease-in forwards}
 .pop{animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
@@ -34,10 +36,10 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
 @keyframes fade{from{opacity:0}}@keyframes fadeout{to{opacity:0}}@keyframes pop{from{transform:scale(.85);opacity:0}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
-</head><body><div id="root"><div style="display:flex;height:80vh;align-items:center;justify-content:center;color:#5B677A;font:600 14px system-ui">Loading Overload…</div></div>
+</head><body><div id="root"><div style="display:flex;height:80vh;align-items:center;justify-content:center;color:#858A96;font:600 14px system-ui">Loading Overload…</div></div>
 <script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
 <script src="exercises.js"></script><script src="content.js"></script><script src="logic.js"></script><script src="ui.js"></script><script src="app.js"></script>
-<script>if(!window.React||!window.ReactDOM||!window.htm)document.getElementById('root').innerHTML='<div style="display:flex;flex-direction:column;gap:14px;height:80vh;align-items:center;justify-content:center;text-align:center;padding:24px;color:#E8EDF5;font:600 15px system-ui">Overload could not load. Connect to the internet once so it can be saved for offline use.<button onclick="location.reload()" style="font:inherit;color:#fff;background:#2563EB;border:0;border-radius:12px;padding:12px 20px">Try again</button></div>'</script>
+<script>if(!window.React||!window.ReactDOM||!window.htm)document.getElementById('root').innerHTML='<div style="display:flex;flex-direction:column;gap:14px;height:80vh;align-items:center;justify-content:center;text-align:center;padding:24px;color:#F2F2F4;font:600 15px system-ui">Overload could not load. Connect to the internet once so it can be saved for offline use.<button onclick="location.reload()" style="font:inherit;color:#fff;background:#FF6B35;color:#0C0D10;border:0;border-radius:12px;padding:12px 20px">Try again</button></div>'</script>
 </body></html>

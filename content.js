@@ -84,3 +84,95 @@ const PROGRAMS=[
 {id:'exp2',n:'2-Day Express Full Body',lvl:'All levels',eq:'g',days:2,d:'Two efficient sessions a week for busy schedules.',w:[
  ['Express A',[['Back Squat',3,6,10],['Barbell Bench Press',3,6,10],['Barbell Row',3,8,10],['Lying Leg Curl',2,10,15],['Lateral Raise',2,12,20]]],
  ['Express B',[['Deadlift',3,4,6],['Overhead Press',3,6,10],['Lat Pulldown',3,8,12],['Walking Lunge',2,10,12],['Cable Crunch',2,10,15]]]]}];
+
+// ───────── v4: more programs ─────────
+// Extra fields: g = goals it suits, lv = levels, min = minutes per session, tag = category, pr = how to progress.
+PROGRAMS.push(
+{id:'lp5',n:'5×5 Linear Strength',lvl:'Beginner',eq:'g',days:3,d:'Two alternating barbell workouts. Add weight every session while you complete all reps. The fastest way for a new lifter to get strong.',pr:'Add 2.5 kg to upper lifts and 5 kg to squats and deadlifts each time you complete every set. After two missed sessions on a lift, drop it 10% and build back.',w:[
+ ['Workout A',[['Back Squat',5,5,5],['Barbell Bench Press',5,5,5],['Barbell Row',5,5,5],['Plank',3,30,45]]],
+ ['Workout B',[['Back Squat',5,5,5],['Overhead Press',5,5,5],['Deadlift',1,5,5],['Chin-Up',3,5,8]]]]},
+{id:'pl4',n:'Powerlifting Base 4-Day',lvl:'Intermediate–advanced',eq:'g',days:4,d:'Squat, bench and deadlift each get a heavy day and a technique/volume day, with targeted accessories for weak points.',pr:'Weeks 1–3: add 2.5 kg to the main lifts each week at the same reps. Week 4: deload with half the sets. Then start the next block 2.5–5 kg heavier.',w:[
+ ['Heavy Squat + Bench Volume',[['Back Squat',5,3,5],['Barbell Bench Press',4,6,8],['Romanian Deadlift',3,6,8],['Face Pull',3,12,15],['Ab Wheel Rollout',3,8,12]]],
+ ['Heavy Bench + Upper Back',[['Barbell Bench Press',5,3,5],['Barbell Row',4,6,8],['Close-Grip Bench Press',3,6,8],['Lat Pulldown',3,8,12],['Triceps Pushdown',3,10,15]]],
+ ['Heavy Deadlift + Squat Volume',[['Deadlift',4,2,4],['Front Squat',3,5,7],['Good Morning',3,6,8],['Lying Leg Curl',3,10,12],['Hanging Leg Raise',3,8,12]]],
+ ['Bench Variations + Arms',[['Incline Barbell Press',4,6,8],['Overhead Press',3,6,8],['Chin-Up',3,6,10],['Skull Crusher',3,8,12],['Barbell Curl',3,8,12]]]]},
+{id:'str3',n:'Squat · Bench · Deadlift 3-Day',lvl:'Intermediate',eq:'g',days:3,d:'One main lift per day with a lighter practice of another, for lifters who want strength in the big three on three days.',pr:'Work up to the top of the rep range on every set, then add 2.5–5 kg. Rate sets with RIR and keep main lifts at 1–2 reps in reserve.',w:[
+ ['Squat Day',[['Back Squat',5,3,5],['Barbell Bench Press',3,6,8],['Bulgarian Split Squat',3,8,10],['Seated Cable Row',3,8,12],['Plank',3,30,60]]],
+ ['Bench Day',[['Barbell Bench Press',5,3,5],['Pull-Up',4,5,8],['Overhead Press',3,6,8],['Lying Leg Curl',3,10,12],['Triceps Pushdown',3,10,15]]],
+ ['Deadlift Day',[['Deadlift',4,3,5],['Front Squat',3,5,8],['Incline Dumbbell Press',3,8,10],['Barbell Row',3,6,10],['Hanging Leg Raise',3,8,12]]]]},
+{id:'mast3',n:'Masters 40+ Strength & Mobility',lvl:'All levels',eq:'g',days:3,d:'Joint-friendly lifts, longer warm-ups and more reps in reserve. Built for lifters over 40 who want strength that lasts.',pr:'Keep 2–3 reps in reserve on every set. Add reps before weight, and take an easy week every fifth week.',w:[
+ ['Day 1',[['Trap Bar Deadlift',3,5,8],['Machine Chest Press',3,8,12],['Seated Cable Row',3,10,12],['Goblet Squat',2,10,12],['Pallof Press',3,10,12],['Farmer\'s Carry',3,30,45]]],
+ ['Day 2',[['Leg Press',3,8,12],['Lat Pulldown',3,8,12],['Dumbbell Shoulder Press',3,8,12],['Single-Leg Glute Bridge',2,10,15],['Face Pull',3,12,15],['Side Plank',2,20,40]]],
+ ['Day 3',[['Goblet Squat',3,8,12],['Incline Dumbbell Press',3,8,12],['One-Arm Dumbbell Row',3,8,12],['Dumbbell Romanian Deadlift',3,8,12],['Dead Bug',3,8,12],['Farmer\'s Carry',3,30,45]]]]},
+{id:'new2',n:'First Steps 2-Day Starter',lvl:'New to lifting',eq:'g',days:2,d:'Machines and simple movements so you can learn safely. About 40 minutes, twice a week.',pr:'Pick a weight you could lift 3 more times. When you reach the top of the rep range on every set, add the smallest weight step.',w:[
+ ['Starter A',[['Leg Press',2,10,12],['Machine Chest Press',2,10,12],['Lat Pulldown',2,10,12],['Lying Leg Curl',2,10,12],['Plank',2,20,30]]],
+ ['Starter B',[['Goblet Squat',2,10,12],['Machine Shoulder Press',2,10,12],['Seated Cable Row',2,10,12],['Glute Bridge',2,12,15],['Dead Bug',2,8,10]]]]},
+{id:'home3',n:'Beginner Home Workout',lvl:'New to lifting',eq:'b',days:3,d:'No equipment and about 30 minutes. Builds a base of strength with easy-to-learn moves.',pr:'Add 1–2 reps per set each week. When you reach the top of the range, move to a harder version (for example, incline push-up → push-up).',w:[
+ ['Day A',[['Incline Push-Up',3,8,15],['Bodyweight Squat',3,12,20],['Glute Bridge',3,12,20],['Superman',3,10,15],['Plank',3,20,40]]],
+ ['Day B',[['Push-Up',3,5,12],['Reverse Lunge',3,8,12],['Inverted Row',3,6,12],['Dead Bug',3,8,12],['Side Plank',2,15,30]]],
+ ['Day C',[['Incline Push-Up',3,10,15],['Bodyweight Squat',3,15,25],['Single-Leg Glute Bridge',3,8,12],['Bodyweight Calf Raise',3,15,20],['Crunch',3,12,20]]]]},
+{id:'hiit3',n:'Fat-Burn Conditioning Circuits',lvl:'All levels',eq:'b',days:3,d:'Short bodyweight circuits that raise your heart rate and keep muscle. Link the exercises as supersets and rest after each round.',pr:'Add 5 seconds to timed moves or 1–2 reps each week. Keep rest between rounds at 60–90 seconds.',w:[
+ ['Circuit A',[['Jump Squat',3,10,15],['Push-Up',3,8,15],['Mountain Climber',3,30,40],['Reverse Lunge',3,10,12],['Plank',3,30,45]]],
+ ['Circuit B',[['Burpee',3,8,12],['Inverted Row',3,8,12],['Jumping Jacks',3,40,60],['Glute Bridge',3,15,20],['Russian Twist',3,16,24]]],
+ ['Circuit C',[['Bodyweight Squat',3,15,25],['Pike Push-Up',3,6,10],['Mountain Climber',3,30,40],['Single-Leg Glute Bridge',3,10,12],['Side Plank',3,20,30]]]]},
+{id:'kb3',n:'Kettlebell & Dumbbell Conditioning',lvl:'Beginner–intermediate',eq:'d',days:3,d:'Swings, carries and full-body dumbbell work for strength and conditioning at home.',pr:'Add reps to swings first, then move to a heavier bell. Add weight to the other lifts when you reach the top of the range.',w:[
+ ['Day 1',[['Kettlebell Swing',4,12,20],['Goblet Squat',3,8,12],['Dumbbell Bench Press',3,8,12],['Bent-Over Dumbbell Row',3,8,12],['Farmer\'s Carry',3,30,45]]],
+ ['Day 2',[['Dumbbell Romanian Deadlift',3,8,12],['Reverse Lunge',3,8,12],['Dumbbell Shoulder Press',3,8,12],['One-Arm Dumbbell Row',3,8,12],['Russian Twist',3,16,24]]],
+ ['Day 3',[['Kettlebell Swing',5,10,15],['Step-Up',3,8,12],['Push-Up',3,8,15],['Hammer Curl',2,10,15],['Plank',3,30,60]]]]},
+{id:'ppl3',n:'Push / Pull / Legs 3-Day',lvl:'Beginner–intermediate',eq:'g',days:3,d:'The classic split once a week. Simple to follow and good for building muscle on a 3-day schedule.',pr:'Double progression: when every set hits the top of the rep range, add 2.5 kg and start again at the bottom.',w:[
+ ['Push',[['Barbell Bench Press',4,6,10],['Dumbbell Shoulder Press',3,8,12],['Incline Dumbbell Press',3,8,12],['Lateral Raise',3,12,20],['Triceps Pushdown',3,10,15]]],
+ ['Pull',[['Lat Pulldown',4,8,12],['Barbell Row',3,6,10],['Face Pull',3,12,20],['Dumbbell Curl',3,10,15],['Hammer Curl',2,10,15]]],
+ ['Legs',[['Back Squat',4,6,10],['Romanian Deadlift',3,8,10],['Leg Press',3,10,15],['Seated Leg Curl',3,10,15],['Standing Calf Raise',3,10,15]]]]},
+{id:'ulh4',n:'Upper/Lower 4-Day Hypertrophy',lvl:'Intermediate',eq:'g',days:4,d:'Each muscle twice a week with moderate reps. A strong default for building muscle.',pr:'Double progression in every exercise. Add a set to lagging muscles after 4 weeks.',w:[
+ ['Upper A',[['Incline Dumbbell Press',4,8,12],['Lat Pulldown',4,8,12],['Machine Chest Press',3,10,12],['Seated Cable Row',3,10,12],['Lateral Raise',3,12,20],['Cable Curl',3,10,15]]],
+ ['Lower A',[['Hack Squat',4,8,12],['Romanian Deadlift',3,8,10],['Leg Extension',3,12,15],['Seated Leg Curl',3,10,15],['Standing Calf Raise',4,10,15]]],
+ ['Upper B',[['Barbell Bench Press',4,6,10],['Pull-Up',3,6,10],['Dumbbell Shoulder Press',3,8,12],['Pec Deck',3,12,15],['Overhead Dumbbell Extension',3,10,15]]],
+ ['Lower B',[['Back Squat',4,6,10],['Barbell Hip Thrust',3,8,12],['Walking Lunge',3,10,12],['Lying Leg Curl',3,10,15],['Seated Calf Raise',4,12,20]]]]},
+{id:'fbh3',n:'Full Body 3-Day Hypertrophy',lvl:'Intermediate',eq:'g',days:3,d:'Three full-body sessions with different exercises each day. High frequency, moderate volume.',pr:'Double progression. Take sets to 1–2 reps in reserve.',w:[
+ ['Full Body 1',[['Back Squat',3,6,10],['Incline Barbell Press',3,8,10],['Chin-Up',3,6,10],['Lying Leg Curl',3,10,12],['Lateral Raise',3,12,20],['Cable Crunch',2,10,15]]],
+ ['Full Body 2',[['Romanian Deadlift',3,8,10],['Dumbbell Bench Press',3,8,12],['Seated Cable Row',3,10,12],['Leg Press',3,10,15],['Face Pull',3,12,20],['Skull Crusher',2,10,12]]],
+ ['Full Body 3',[['Hack Squat',3,8,12],['Overhead Press',3,6,10],['Lat Pulldown',3,8,12],['Barbell Hip Thrust',3,8,12],['Pec Deck',2,12,15],['Incline Dumbbell Curl',2,10,15]]]]},
+{id:'split5',n:'Body-Part Split 5-Day',lvl:'Intermediate–advanced',eq:'g',days:5,d:'One muscle group per day with lots of exercise variety. Popular with bodybuilders who like long, focused sessions.',pr:'Double progression. Keep the last set of each exercise close to failure.',w:[
+ ['Chest',[['Barbell Bench Press',4,6,10],['Incline Dumbbell Press',3,8,12],['Chest Dip',3,8,12],['Pec Deck',3,12,15],['Cable Fly',2,12,15]]],
+ ['Back',[['Deadlift',3,4,6],['Pull-Up',4,6,10],['T-Bar Row',3,8,12],['Seated Cable Row',3,10,12],['Straight-Arm Pulldown',3,12,15]]],
+ ['Shoulders',[['Overhead Press',4,6,10],['Arnold Press',3,8,12],['Lateral Raise',4,12,20],['Rear Delt Fly',3,12,20],['Dumbbell Shrug',3,10,15]]],
+ ['Legs',[['Back Squat',4,6,10],['Leg Press',3,10,15],['Romanian Deadlift',3,8,10],['Leg Extension',3,12,15],['Seated Leg Curl',3,10,15],['Standing Calf Raise',4,10,15]]],
+ ['Arms',[['Close-Grip Bench Press',3,6,10],['Barbell Curl',3,8,12],['Skull Crusher',3,8,12],['Preacher Curl',3,10,12],['Triceps Pushdown',3,10,15],['Hammer Curl',3,10,15]]]]},
+{id:'arms4',n:'Arms & Shoulders Specialization',lvl:'Intermediate',eq:'g',days:4,d:'An upper/lower split with extra direct work for arms and side delts, for 6–8 weeks at a time.',pr:'Double progression. Run it for 6–8 weeks, then go back to a balanced program.',w:[
+ ['Upper + Arms A',[['Barbell Bench Press',3,6,10],['Lat Pulldown',3,8,12],['Barbell Curl',4,8,12],['Skull Crusher',4,8,12],['Lateral Raise',4,12,20]]],
+ ['Lower A',[['Back Squat',3,6,10],['Romanian Deadlift',3,8,10],['Leg Extension',2,12,15],['Standing Calf Raise',3,10,15]]],
+ ['Upper + Arms B',[['Overhead Press',3,6,10],['Seated Cable Row',3,10,12],['Preacher Curl',3,10,12],['Overhead Dumbbell Extension',3,10,15],['Cable Lateral Raise',3,12,20],['Hammer Curl',3,10,15]]],
+ ['Lower B',[['Leg Press',3,10,15],['Barbell Hip Thrust',3,8,12],['Seated Leg Curl',3,10,15],['Hanging Leg Raise',3,10,15]]]]},
+{id:'ath4',n:'Athletic Performance 4-Day',lvl:'Intermediate',eq:'g',days:4,d:'Jumps, heavy compound lifts, single-leg work and core stability for sport and everyday power.',pr:'Keep jumps fast and crisp: stop a set when speed drops. Add weight to the main lifts every 1–2 weeks.',w:[
+ ['Lower Power',[['Jump Squat',3,5,5],['Trap Bar Deadlift',4,3,5],['Bulgarian Split Squat',3,6,8],['Pallof Press',3,10,12],['Farmer\'s Carry',3,30,40]]],
+ ['Upper Power',[['Overhead Press',4,4,6],['Pull-Up',4,5,8],['Dumbbell Bench Press',3,6,10],['One-Arm Dumbbell Row',3,8,10],['Side Plank',3,20,30]]],
+ ['Lower Strength',[['Front Squat',4,4,6],['Kettlebell Swing',3,10,15],['Reverse Lunge',3,8,10],['Seated Leg Curl',3,8,12],['Ab Wheel Rollout',3,6,10]]],
+ ['Upper Strength',[['Barbell Bench Press',4,4,6],['Barbell Row',4,6,8],['Push-Up',2,10,20],['Face Pull',3,12,15],['Dead Bug',3,8,12]]]]},
+{id:'db3',n:'Dumbbell Full Body 3-Day',lvl:'Beginner',eq:'d',days:3,d:'Three full-body sessions with only dumbbells. Great for a home setup or a busy hotel gym.',pr:'Double progression. When you run out of dumbbell weight, slow the lowering to 3 seconds and add reps.',w:[
+ ['Day A',[['Goblet Squat',3,8,12],['Dumbbell Bench Press',3,8,12],['One-Arm Dumbbell Row',3,8,12],['Lateral Raise',2,12,15],['Dead Bug',2,8,12]]],
+ ['Day B',[['Dumbbell Romanian Deadlift',3,8,12],['Dumbbell Shoulder Press',3,8,12],['Bent-Over Dumbbell Row',3,8,12],['Reverse Lunge',2,8,12],['Plank',2,30,45]]],
+ ['Day C',[['Bulgarian Split Squat',3,8,12],['Incline Dumbbell Press',3,8,12],['Pull-Up',3,4,8],['Hammer Curl',2,10,15],['Overhead Dumbbell Extension',2,10,15]]]]},
+{id:'glh3',n:'Home Glute Builder',lvl:'Beginner–intermediate',eq:'d',days:3,d:'Glute-focused lower-body work with dumbbells and a bench, plus a short upper-body block.',pr:'Add reps until the top of the range, then a heavier dumbbell. Pause 1 second at the top of every bridge and thrust.',w:[
+ ['Glutes A',[['Single-Leg Glute Bridge',3,10,15],['Dumbbell Romanian Deadlift',3,8,12],['Bulgarian Split Squat',3,8,12],['Kettlebell Swing',3,12,15],['Push-Up',3,8,15]]],
+ ['Glutes B',[['Goblet Squat',3,10,15],['Reverse Lunge',3,10,12],['Step-Up',3,10,12],['Glute Bridge',3,15,20],['One-Arm Dumbbell Row',3,10,12]]],
+ ['Glutes C',[['Dumbbell Romanian Deadlift',3,10,12],['Single-Leg Glute Bridge',3,12,15],['Walking Lunge',3,10,12],['Dumbbell Shoulder Press',3,8,12],['Side Plank',2,20,40]]]]},
+{id:'cal4',n:'Calisthenics Strength 4-Day',lvl:'Intermediate',eq:'b',days:4,d:'Pull-ups, dips and pressing variations to build real bodyweight strength. Needs a bar and parallel bars or chairs.',pr:'When you can do the top of the range on every set, add a backpack or a harder variation.',w:[
+ ['Pull Focus',[['Pull-Up',5,4,8],['Inverted Row',3,8,12],['Chin-Up',3,4,8],['Hanging Leg Raise',3,8,12]]],
+ ['Legs + Core',[['Jump Squat',3,6,8],['Bulgarian Split Squat',3,8,12],['Single-Leg Glute Bridge',3,10,15],['Bodyweight Calf Raise',3,15,20],['Plank',3,45,60]]],
+ ['Push Focus',[['Chest Dip',4,6,12],['Pike Push-Up',4,6,10],['Diamond Push-Up',3,8,15],['Push-Up',2,12,20],['Dead Bug',3,8,12]]],
+ ['Full Body Skill',[['Pull-Up',3,5,8],['Chest Dip',3,6,10],['Walking Lunge',3,10,12],['Ab Wheel Rollout',3,6,10],['Side Plank',2,30,45]]]]},
+{id:'exp4',n:'30-Minute Express 4-Day',lvl:'All levels',eq:'g',days:4,d:'Four short gym sessions, four exercises each, paired into supersets to finish in about 30 minutes.',pr:'Double progression. Link pairs as supersets in the workout to save time.',w:[
+ ['Upper Express A',[['Barbell Bench Press',3,6,10],['Lat Pulldown',3,8,12],['Lateral Raise',2,12,20],['Cable Curl',2,10,15]]],
+ ['Lower Express A',[['Back Squat',3,6,10],['Lying Leg Curl',3,10,12],['Standing Calf Raise',2,10,15],['Cable Crunch',2,10,15]]],
+ ['Upper Express B',[['Overhead Press',3,6,10],['Seated Cable Row',3,8,12],['Incline Dumbbell Press',2,8,12],['Triceps Pushdown',2,10,15]]],
+ ['Lower Express B',[['Romanian Deadlift',3,8,10],['Leg Press',3,10,15],['Barbell Hip Thrust',2,8,12],['Plank',2,30,60]]]]},
+{id:'lean3',n:'Lean & Fit 3-Day Gym',lvl:'Beginner–intermediate',eq:'g',days:3,d:'Higher-rep strength work with a short conditioning finisher, for losing fat while keeping muscle.',pr:'Add reps, then weight. Pair the diet phase "Fat loss" in Body → Nutrition.',w:[
+ ['Day 1',[['Goblet Squat',3,12,15],['Machine Chest Press',3,12,15],['Lat Pulldown',3,12,15],['Glute Bridge',3,15,20],['Mountain Climber',3,30,40]]],
+ ['Day 2',[['Dumbbell Romanian Deadlift',3,12,15],['Dumbbell Shoulder Press',3,12,15],['Seated Cable Row',3,12,15],['Walking Lunge',3,10,12],['Burpee',3,8,10]]],
+ ['Day 3',[['Leg Press',3,12,15],['Incline Dumbbell Press',3,12,15],['Face Pull',3,15,20],['Kettlebell Swing',3,15,20],['Plank',3,30,60]]]]}
+);
+// Metadata for every program: goals it suits, levels, minutes, category.
+const PMETA={ppl6:['muscle',['intermediate','advanced'],75,'Hypertrophy'],ul4:['strength',['intermediate'],70,'Strength'],fb3:['muscle,general',['new','beginner'],55,'Full body'],db4:['muscle,general',['beginner','intermediate','advanced'],50,'Home'],min3:['strength,general',['beginner','intermediate','advanced'],45,'Strength'],bw3:['general,muscle',['beginner','intermediate'],45,'Bodyweight'],hyb5:['muscle,strength',['intermediate'],65,'Hybrid'],glute4:['muscle',['intermediate'],60,'Glutes'],exp2:['general,muscle',['beginner','intermediate','advanced'],50,'Express'],
+ lp5:['strength',['new','beginner'],50,'Strength'],pl4:['strength',['intermediate','advanced'],80,'Powerlifting'],str3:['strength',['intermediate','advanced'],65,'Powerlifting'],mast3:['general,strength',['beginner','intermediate','advanced'],55,'Masters 40+'],new2:['general,muscle,fat',['new','beginner'],40,'Starter'],home3:['general,fat',['new','beginner'],30,'Bodyweight'],hiit3:['fat,athletic,general',['new','beginner','intermediate','advanced'],30,'Conditioning'],kb3:['fat,athletic,general',['beginner','intermediate'],40,'Conditioning'],ppl3:['muscle',['beginner','intermediate'],60,'Hypertrophy'],ulh4:['muscle',['intermediate','advanced'],65,'Hypertrophy'],fbh3:['muscle',['intermediate','advanced'],65,'Full body'],split5:['muscle',['intermediate','advanced'],70,'Bodybuilding'],arms4:['muscle',['intermediate','advanced'],60,'Specialization'],ath4:['athletic,strength',['intermediate','advanced'],60,'Athletic'],db3:['muscle,general,fat',['new','beginner'],45,'Home'],glh3:['muscle,general',['beginner','intermediate'],45,'Glutes'],cal4:['strength,athletic,muscle',['intermediate','advanced'],50,'Calisthenics'],exp4:['general,muscle,fat',['beginner','intermediate','advanced'],30,'Express'],lean3:['fat,general',['beginner','intermediate'],45,'Fat loss']};
+PROGRAMS.forEach(p=>{const m=PMETA[p.id]||['general',['beginner','intermediate','advanced'],60,'Program'];p.g=m[0].split(',');p.lv=m[1];p.min=m[2];p.tag=m[3];if(!p.pr)p.pr='Double progression: when every set reaches the top of the rep range, add the smallest weight step and start again at the bottom.';
+  p.w=p.w.map(([n,l])=>[n,l.filter(e=>e[1]>0)])});
