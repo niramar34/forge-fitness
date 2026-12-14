@@ -1,3 +1,4 @@
+// Forge © 2026 Nir Amar. All rights reserved. Unauthorised copying or reuse is prohibited.
 const RAW=[
 ['Barbell Bench Press','ch','tr,sh','g','c',1.2,0,'Lie back, feet planted, shoulder blades pinched. Lower bar to mid-chest. Press to lockout.'],
 ['Incline Barbell Press','ch','sh,tr','g','c',1,0,'Bench at 30°. Lower bar to upper chest. Press up and slightly back.'],

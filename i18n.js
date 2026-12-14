@@ -1,3 +1,4 @@
+// Forge © 2026 Nir Amar. All rights reserved. Unauthorised copying or reuse is prohibited.
 // ───────── Language ─────────
 // The UI is written in English. In Hebrew, T() translates strings used outside the page (canvas, notifications),
 // and a DOM pass translates every rendered text node and label against the HE dictionary in he.js.
