@@ -191,6 +191,21 @@ Object.assign(window.HE,{"in your Profile for a more accurate Strength Score.":"
 "Settings → Backup → Export saves one file with everything, including photos. Keep it in your cloud drive or send it to yourself. On the new phone, open Forge and use Import backup.":"הגדרות → גיבוי → ייצוא שומר קובץ אחד עם הכול, כולל תמונות. שמרו אותו בכונן ענן או שלחו אותו לעצמכם. בטלפון החדש פתחו את Forge והשתמשו בייבוא גיבוי.",
 "Something looks wrong. What can I try?":"משהו נראה לא תקין. מה אפשר לנסות?",
 "Close Forge and open it again to load the latest version. The app tour (the ? on Today) shows where everything is. If data looks wrong, restore your latest backup in Settings.":"סגרו את Forge ופתחו שוב כדי לטעון את הגרסה האחרונה. הסיור באפליקציה (סימן השאלה במסך היום) מראה איפה כל דבר נמצא. אם הנתונים נראים לא תקינים, שחזרו את הגיבוי האחרון בהגדרות."});
+Object.assign(window.HE,{"Pick a profile picture":"בחרו תמונת פרופיל",
+"Choose an icon and a color for your profile. Tap the picture in your Profile.":"בחרו אייקון וצבע לפרופיל שלכם. הקישו על התמונה בפרופיל.",
+"Tap your name on Today. Age, weight, height, goal, plan and calorie targets live there, and Settings keeps app preferences.":"הקישו על השם שלכם במסך היום. גיל, משקל, גובה, מטרה, תוכנית ויעדי קלוריות נמצאים שם, וההגדרות נשארות להעדפות האפליקציה.",
+"Backup reminders":"תזכורות גיבוי",
+"Settings shows your last backup, and Today reminds you when it is time for a new one.":"בהגדרות מופיע הגיבוי האחרון, ומסך היום מזכיר כשהגיע הזמן לגיבוי חדש.",
+"A short walkthrough of the main screens. Replay it any time from the ? on Today.":"סיור קצר במסכים הראשיים. אפשר להפעיל אותו שוב בכל זמן מסימן השאלה במסך היום.",
+"Phone back button":"כפתור החזרה בטלפון",
+"The back button moves between screens and closes windows instead of leaving the app.":"כפתור החזרה עובר בין מסכים וסוגר חלונות במקום לצאת מהאפליקציה.",
+"Choose when your plan starts and which workout comes first.":"בחרו מתי התוכנית מתחילה ואיזה אימון בא ראשון.",
+"See the last 3 versions":"מה חדש ב-3 הגרסאות האחרונות",
+"Profile picture":"תמונת פרופיל",
+"Icon":"אייקון",
+"Color":"צבע",
+"Change profile picture":"שינוי תמונת הפרופיל",
+"First letter of my name":"האות הראשונה של השם שלי"});
 window.HE_RX=[
  // Phase 2 patterns
  [/^Target ([\d,]+) kcal · ([\d.]+) g protein · ([\d.]+) g carbs · ([\d.]+) g fat$/,'יעד $1 קק״ל · $2 ג׳ חלבון · $3 ג׳ פחמימות · $4 ג׳ שומן'],
