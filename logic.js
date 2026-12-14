@@ -188,7 +188,7 @@ const blobToData=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()
 const dataToBlob=async d=>(await fetch(d)).blob();
 async function buildBackup(S){const ph=await DB.all('photos');return{app:'overload',v:3,exported:new Date().toISOString(),state:S,photos:await Promise.all(ph.map(async p=>({id:p.id,day:p.day,pose:p.pose,data:await blobToData(p.blob)})))}}
 async function readBackup(d){let state,photos=null;
-  if(d&&d.app==='overload'&&d.state){state=d.state;photos=d.photos||[]}else if(d&&d.profile&&d.sessions&&d.plan)state=d;else throw new Error('bad');
+  if(d&&(d.app==='overload'||d.app==='forge')&&d.state){state=d.state;photos=d.photos||[]}else if(d&&d.profile&&d.sessions&&d.plan)state=d;else throw new Error('bad');
   if(photos){await DB.clear('photos');for(const p of photos){if(typeof p.data==='string'&&p.data.startsWith('data:image/'))await DB.put('photos',{id:p.id,day:p.day,pose:p.pose||'Front',blob:await dataToBlob(p.data)})}}
   return state}
 

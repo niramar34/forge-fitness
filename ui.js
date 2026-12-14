@@ -122,7 +122,7 @@ const Rest=React.memo(function Rest({end,total,set}){const[n,setN]=useState(Date
 async function drawShareCard(sum){try{await document.fonts.load('800 60px "Big Shoulders Display"')}catch(e){}
   const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),F=(w,s)=>`${w} ${s}px "Big Shoulders Display", -apple-system, Helvetica, Arial, sans-serif`;
   g.fillStyle='#0C0D10';g.fillRect(0,0,W,H);const rg=g.createRadialGradient(W-120,140,20,W-120,140,700);rg.addColorStop(0,'rgba(255,107,53,.45)');rg.addColorStop(1,'rgba(255,107,53,0)');g.fillStyle=rg;g.fillRect(0,0,W,H);
-  g.fillStyle='#FF6B35';g.font=F(800,40);g.fillText('OVERLOAD',80,120);g.fillStyle='#9EA2AD';g.font=F(600,34);g.textAlign='right';g.fillText(new Date(sum.date).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}),W-80,120);g.textAlign='left';
+  g.fillStyle='#FF6B35';g.font=F(800,40);g.fillText('FORGE',80,120);g.fillStyle='#9EA2AD';g.font=F(600,34);g.textAlign='right';g.fillText(new Date(sum.date).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}),W-80,120);g.textAlign='left';
   g.fillStyle='#F2F2F4';g.font=F(800,92);let title=sum.name;while(g.measureText(title).width>W-160&&title.length>4)title=title.slice(0,-2);if(title!==sum.name)title+='…';g.fillText(title,80,270);
   const st=[[kg(sum.vol)+' kg','Volume'],[Math.max(1,sum.dur)+' min','Duration'],[sum.sets+'','Sets']];
   st.forEach(([v,l],i)=>{const x=80+i*320;g.fillStyle='#16171C';g.beginPath();g.roundRect?g.roundRect(x,330,290,170,28):g.rect(x,330,290,170);g.fill();g.fillStyle='#F2F2F4';g.font=F(800,56);g.fillText(v,x+30,420);g.fillStyle='#9EA2AD';g.font=F(600,30);g.fillText(l,x+30,470)});
@@ -130,8 +130,8 @@ async function drawShareCard(sum){try{await document.fonts.load('800 60px "Big S
   sum.prs.slice(0,5).forEach(p=>{y+=24;g.fillStyle='#16171C';g.beginPath();g.roundRect?g.roundRect(80,y,W-160,120,24):g.rect(80,y,W-160,120);g.fill();g.fillStyle='#10B981';g.fillRect(80,y+24,8,72);
     g.fillStyle='#F2F2F4';g.font=F(700,38);let n=X(p.ex).n;while(g.measureText(n).width>560&&n.length>4)n=n.slice(0,-2);g.fillText(n,116,y+72);
     g.textAlign='right';g.fillStyle='#10B981';g.font=F(800,40);g.fillText(p.kind==='time'?p.val+' s':Math.round(p.val)+' kg e1RM',W-112,y+60);g.fillStyle='#9EA2AD';g.font=F(600,26);g.fillText(p.kind==='time'?'+'+(p.val-p.prev)+' s':p.w+' × '+p.r+'  (+'+Math.round(p.val-p.prev)+' kg)',W-112,y+98);g.textAlign='left';y+=120});
-  g.fillStyle='#6B7080';g.font=F(600,28);g.fillText('Logged with Overload',80,H-80);
+  g.fillStyle='#6B7080';g.font=F(600,28);g.fillText('Logged with Forge',80,H-80);
   return new Promise(r=>c.toBlob(r,'image/png'))}
 async function shareBlob(blob,name){const file=new File([blob],name,{type:'image/png'});
-  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Overload workout'});return 'shared'}}catch(e){if(e&&e.name==='AbortError')return 'cancel'}
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Forge workout'});return 'shared'}}catch(e){if(e&&e.name==='AbortError')return 'cancel'}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);return 'saved'}

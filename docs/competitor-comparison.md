@@ -1,8 +1,8 @@
-# Overload vs. the top workout apps (Dec 2026)
+# Forge vs. the top workout apps (Dec 2026)
 
 Apps compared: the Garage Gym Reviews "best workout apps" list. Sources: GGR reviews, App Store listings, Fitbod help center.
 
-| App | What it does best | What Overload v3 lacked | Status in v4 |
+| App | What it does best | What Forge v3 lacked | Status in v4 |
 |---|---|---|---|
 | Caliber | Free logging, 500+ demos, human coaching | Human coaching, form review | Not planned (needs a backend and coaches) |
 | 1st Phorm | 75 programs × 3 levels, macro tracker with label scan | Program variety, food database | **Programs 9 → 28.** Food database and barcode scan still missing |
@@ -16,7 +16,7 @@ Apps compared: the Garage Gym Reviews "best workout apps" list. Sources: GGR rev
 | JuggernautAI | Powerlifting periodization, readiness rating, meet prep | Readiness check-in, powerlifting blocks | **Readiness check-in (0–100), Powerlifting Base and S/B/D programs** |
 | Ladder | Coach-led team programs, kettlebell and home styles | Kettlebell and home conditioning variety | **Kettlebell & Dumbbell Conditioning, Home Glute Builder, Calisthenics** |
 
-## Where Overload already led
+## Where Forge already led
 Free, no account, and the data stays on your device. Strength score adjusted for age, sex and bodyweight. Weekly volume landmarks, a built-in Academy, progress photos, backups and a share card.
 
 ## Still open (best next steps)
