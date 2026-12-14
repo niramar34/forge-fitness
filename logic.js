@@ -106,7 +106,10 @@ function exHistory(sessions,id,bw){const out=[];sessions.forEach(s=>{const t=s.s
 
 // ───────── Calendar, volume, streaks ─────────
 const dk=d=>{d=new Date(d);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const mon=d=>{d=new Date(d);d.setHours(12,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d};
+// First day of the week: 0 = Sunday (default), 1 = Monday. Set from the profile on every render.
+let WEEK0=0;
+const mon=d=>{d=new Date(d);d.setHours(12,0,0,0);d.setDate(d.getDate()-((d.getDay()-WEEK0+7)%7));return d};
+const DOW=(i)=>'SMTWTFS'[(i+WEEK0)%7];
 const WD={2:[1,4],3:[1,3,5],4:[1,2,4,5],5:[1,2,3,5,6],6:[1,2,3,4,5,6]};
 function mkSched(n,days,wd){const W=Array.isArray(wd)&&wd.length?wd:(WD[days]||WD[3]);const s={},d=new Date();d.setHours(12,0,0,0);let i=0;for(let k=0;k<182;k++){if(W.includes(d.getDay()))s[dk(d)]={d:i++%n};d.setDate(d.getDate()+1)}return s}
 // Approximate weekly working-set landmarks [MEV, MAV low, MAV high]; secondary muscles count half a set.

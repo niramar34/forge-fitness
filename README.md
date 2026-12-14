@@ -10,4 +10,4 @@ Data lives in IndexedDB (`overload_db`; storage keys keep the app's earlier name
 Exercise catalog, instructions and demo images: free-exercise-db (public domain).
 When you change any file, bump `V` in sw.js so installed copies update.
 
-v4 adds: 7-step onboarding with a plan picker, 28 programs with filters, smart weight/rep targets, readiness check-in, muscle recovery map, quick workout generator, plate calculator, and a new ember brand and icon (icon.svg; PNGs rendered from it). See docs/competitor-comparison.md.
+v4 adds: 7-step onboarding with a plan picker, 28 programs with filters, smart weight/rep targets, readiness check-in, muscle recovery map, quick workout generator, plate calculator, and a new ember brand and icon, 5 themes, Sunday or Monday week start, greeting by name (icon.svg; PNGs rendered from it). See docs/competitor-comparison.md.
