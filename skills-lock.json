@@ -21,6 +21,20 @@
       "source": "nextlevelbuilder/ui-ux-pro-max-skill",
       "sourceType": "github"
     },
+    "code-review-and-quality": {
+      "commit": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+      "computedHash": "d194f30f7805e809def17a0160bf0728a38dcf4e72aaca42a03b9c0bcebe0296",
+      "skillPath": "skills/code-review-and-quality/SKILL.md",
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github"
+    },
+    "code-simplification": {
+      "commit": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+      "computedHash": "48e59225ea45232623e47d35d4ac6028fb2f37a9fbbc0563313d67bab448f664",
+      "skillPath": "skills/code-simplification/SKILL.md",
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github"
+    },
     "context7-cli": {
       "commit": "9ff8295b8bb4a2be626396ad502943d98c291dad",
       "computedHash": "457b507354654aab4fb238bec9672adfad7c0185f510903e3954184113c9d3eb",
@@ -54,6 +68,13 @@
       "computedHash": "4a94f65ff15b1cce6815102917a0b15b545e98fc0e7ada7b73b1ef3d2ac9dc00",
       "skillPath": "skills/diagnosing-superpowers/SKILL.md",
       "source": "obra/superpowers",
+      "sourceType": "github"
+    },
+    "discovery-process": {
+      "commit": "222e27f4101d38146583874a92720593679dd809",
+      "computedHash": "aac4c82a3315c1e36f88420a493a1096fcf176bca1f93639ca4e6bb6d0b22f0a",
+      "skillPath": "skills/discovery-process/SKILL.md",
+      "source": "deanpeters/product-manager-skills",
       "sourceType": "github"
     },
     "dispatching-parallel-agents": {
@@ -96,6 +117,13 @@
       "computedHash": "ab1acb9fbd9eaee03da254abb8a8de228d1e7a07475fe959da4a5eefa34ea4b9",
       "skillPath": "skills/productivity/grill-me/SKILL.md",
       "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "idea-refine": {
+      "commit": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+      "computedHash": "f93acea3b4a197e2fda976bc9b7aa1aafedfd819fe190c7b33e70eaf745820fb",
+      "skillPath": "skills/idea-refine/SKILL.md",
+      "source": "addyosmani/agent-skills",
       "sourceType": "github"
     },
     "receiving-code-review": {
@@ -168,11 +196,32 @@
       "source": "obra/superpowers",
       "sourceType": "github"
     },
+    "vercel-react-best-practices": {
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "5b2570ca07db182833ba721f0f2c4482370a91a2d4b494050c3388fb8efe6a05",
+      "skillPath": "skills/react-best-practices/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
     "verification-before-completion": {
       "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
       "computedHash": "09b0e3a4689c1c38a3b8fc6ef57a1d4165aa33c0013d546dbde9dd348941a319",
       "skillPath": "skills/verification-before-completion/SKILL.md",
       "source": "obra/superpowers",
+      "sourceType": "github"
+    },
+    "web-design-guidelines": {
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "5994e4cfd86144903d2ba750f862b9e36af15e3297aac983679e347b99f6cb71",
+      "skillPath": "skills/web-design-guidelines/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "webapp-testing": {
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "computedHash": "48cd9a742a59250edec6db89cf081ef5465f365e2133f6d6c5e29c380b754b7d",
+      "skillPath": "skills/webapp-testing/SKILL.md",
+      "source": "anthropics/skills",
       "sourceType": "github"
     },
     "writing-plans": {
