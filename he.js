@@ -118,6 +118,7 @@ window.HE={
 // Patterns for text with numbers or names in it. $1, $2… are the captured parts.
 window.HE_RX=[
  // Phase 1 patterns (before the general ones, so "Swapped to X. Plan updated." wins over "Swapped to X")
+ [/^Browse all (\d+) programs$/,'לכל $1 התוכניות'],
  [/^Swapped to (.+)\. Plan updated\.$/,'הוחלף ל-$1. התוכנית עודכנה.'],[/^Replace: (.+)$/,'החלפה: $1'],[/^Replaced with (.+)$/,'הוחלף ב-$1'],
  [/^First time: estimated from your (.+)\. Start light and adjust\.$/,'פעם ראשונה: הערכה לפי $1 שלכם. התחילו קל ותתאימו.'],[/^Start around ([\d.]+) kg$/,'התחילו בערך ב-$1 ק״ג'],
  [/^It will not come back in (.+)\.$/,'הוא לא יחזור ב-$1.'],[/^Remove it from all (\d+) workouts in your plan that have it\.$/,'להסיר אותו מכל $1 האימונים בתוכנית שיש בהם אותו.'],[/^Only (.+) changes\.$/,'רק $1 משתנה.'],

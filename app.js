@@ -364,8 +364,8 @@ function Home({S,setS,start,go,sheet,note,tour}){
     <section><${H2}>Habits<//><div className="border-t border-line">${S.habits.list.map(x=>h`<button key=${x.id} onClick=${()=>togHabit(setS,t,x.id)} className="tap flex items-center gap-3 w-full py-3 text-left border-b border-line"><span className=${cls('w-6 h-6 rounded-lg border flex items-center justify-center shrink-0',hb.includes(x.id)?'bg-ok border-ok text-onb':'border-white/20')}>${hb.includes(x.id)&&h`<${Ic} n="check" s=${14} w=${3}/>`}</span><span className="flex-1">${x.name}</span><span className="text-xs text-mute num">${habStreak(S,x.id)} day streak</span></button>`)}</div></section></div>`}
 
 // ───────── Plan ─────────
-function Plan({S,setS,sheet,ask}){
-  const[v,setV]=useState('cal'),[mo,setMo]=useState(()=>{const d=new Date();d.setDate(1);d.setHours(12);return d});
+function Plan({S,setS,sheet,ask,v0}){
+  const[v,setV]=useState(v0||'cal'),[mo,setMo]=useState(()=>{const d=new Date();d.setDate(1);d.setHours(12);return d});
   const y=mo.getFullYear(),mth=mo.getMonth(),off=(mo.getDay()-WEEK0+7)%7,dim=new Date(y,mth+1,0).getDate(),t=today();
   const sP=f=>setS(s=>({...s,planEdited:true,plan:f(s.plan)})),edE=(di,ei,pa)=>sP(p=>p.map((d,i)=>i!==di?d:{...d,ex:d.ex.map((e,j)=>j!==ei?e:{...e,...pa})}));
   const mvE=(di,ei,k)=>sP(p=>p.map((d,i)=>{if(i!==di)return d;const x=[...d.ex],j=ei+k;if(j<0||j>=x.length)return d;[x[ei],x[j]]=[x[j],x[ei]];return{...d,ex:x}}));
@@ -457,7 +457,7 @@ function Library({S,sheet,cat,retry}){const[qs,setQs]=useState(''),[mf,setMf]=us
 
 // ───────── Settings ─────────
 const Toggle=({on,set,t,d})=>h`<button role="switch" aria-checked=${on} onClick=${()=>set(!on)} className="tap w-full flex items-center gap-3 text-left py-2.5"><span className="flex-1 min-w-0"><span className="block text-[15px]">${t}</span>${d&&h`<span className="block text-xs text-dim">${d}</span>`}</span><span className=${cls('w-12 h-7 rounded-full p-0.5 transition-colors shrink-0',on?'bg-brand':'bg-well')}><span className=${cls('block w-6 h-6 rounded-full bg-white shadow transition-transform',on?'translate-x-5 rtl:-translate-x-5':'')}></span></span></button>`;
-function Settings({S,setS,note,rebuild,back,cat,retry,ask,sheet:setSheet,tour}){const[busy,setBusy]=useState(false);const[notif,setNotif]=useState(()=>{try{return 'Notification' in window&&Notification.permission==='granted'&&localStorage.getItem('forge:restNotify')!=='0'}catch(e){return false}});const pr=S.profile,sp=pa=>setS(s=>({...s,profile:{...s.profile,...pa}}));
+function Settings({S,setS,note,rebuild,back,programs,cat,retry,ask,sheet:setSheet,tour}){const[busy,setBusy]=useState(false);const[notif,setNotif]=useState(()=>{try{return 'Notification' in window&&Notification.permission==='granted'&&localStorage.getItem('forge:restNotify')!=='0'}catch(e){return false}});const pr=S.profile,sp=pa=>setS(s=>({...s,profile:{...s.profile,...pa}}));
   const exp=async()=>{setBusy(true);try{const d=await buildBackup(S),b=new Blob([JSON.stringify(d)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='forge-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();note('Backup exported'+(d.photos.length?' with '+d.photos.length+' photos':''))}catch(e){note('Export failed')}setBusy(false)};
   const imp=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(!await ask('Importing replaces all data on this device with the backup.',{yes:'Import',title:'Restore backup?'}))return;setBusy(true);try{const st=await readBackup(JSON.parse(await f.text()));(st.custom||[]).forEach(regCustom);setS({...fresh,...st,active:null});note('Backup restored')}catch(err){note('That file is not a Forge backup')}setBusy(false)};
   const wipe=async()=>{if(!await ask('This deletes every workout, plan, photo and setting on this device. Export a backup first if you might need it.',{yes:'Delete everything',danger:true,title:'Delete all data?'}))return;try{await DB.del('kv','state');await DB.clear('photos')}catch(e){}[...LS_OLD,LS_FALLBACK].forEach(k=>localStorage.removeItem(k));localStorage.setItem('overload:wiped','1');location.reload()};
@@ -467,7 +467,7 @@ function Settings({S,setS,note,rebuild,back,cat,retry,ask,sheet:setSheet,tour}){
     <div className="text-sm text-mute mb-3">${GOALN[pr.goal]||'Build muscle'} · ${pr.level==='new'?'new to lifting':pr.level} · ${pr.days} days${pr.min?' · ~'+pr.min+' min':''} · ${{g:'full gym',d:'dumbbells',b:'bodyweight'}[pr.equip]}${pr.focus&&pr.focus.length?' · focus: '+pr.focus.map(m=>MU[m]).join(', '):''}${pr.limits&&pr.limits.length?' · go easy on: '+pr.limits.join(', '):''}</div>
 <//>
   <${Card} c="mb-3"><div className="font-bold mb-3">Workout plan</div><div className="text-sm text-mute mb-3">Current: <span className="text-fg font-semibold">${(PROGRAMS.find(q=>q.id===S.programId)||{}).n||'Personalised plan'}</span>${S.planEdited?h` <span>(edited)</span>`:''} · ${S.plan.length} workouts</div>
-    <${Btn} c="w-full mb-2" on=${()=>setSheet({k:'allprogs'})}>Browse all ${PROGRAMS.length} programs<//><${Btn} v="s" c="w-full mb-2" on=${()=>setSheet({k:'sched'})}><${Ic} n="cal" s=${18}/>Start date and first workout<//><${Btn} v="s" c="w-full" on=${rebuild}>Change goals and rebuild my plan<//><//>
+    <${Btn} c="w-full mb-2" on=${programs}>${'Browse all '+PROGRAMS.length+' programs'}<//><${Btn} v="s" c="w-full mb-2" on=${()=>setSheet({k:'sched'})}><${Ic} n="cal" s=${18}/>Start date and first workout<//><${Btn} v="s" c="w-full" on=${rebuild}>Change goals and rebuild my plan<//><//>
   <${Card} c="mb-3"><div className="font-bold mb-3">Training</div>
     <${Lbl}>Training blocks<//><${Seg} v=${S.block?S.block.len:0} set=${n=>setS(s=>({...s,block:n?{start:(s.block&&s.block.start)||dk(mon(new Date())),len:n,auto:s.block?s.block.auto:true}:null}))} o=${[[0,'Off'],[4,'4 weeks'],[5,'5 weeks'],[6,'6 weeks']]}/>
     ${S.block&&h`<${Toggle} on=${S.block.auto!==false} set=${v=>setS(s=>({...s,block:{...s.block,auto:v}}))} t="Easy week at the end of each block" d="Half the sets, about 10% lighter."/>`}
@@ -545,7 +545,7 @@ function App({init}){
   const[S,setS]=useState(()=>({...fresh,...(init||{})})),[tab,setTab0]=useState('home'),[rest,setRest]=useState({end:0,total:0}),[toast,setToast]=useState(''),[redo,setRedo]=useState(false),[sheet,setSheet]=useState(null),[scope,setScope]=useState('day'),[cat,setCat]=useState({st:'loading',n:0}),[,bump]=useState(0),[tour,setTour]=useState(tourResume);
   WEEK0=S.profile&&S.profile.week===1?1:0;
   // Screens visited, so the phone's back button returns to the previous one.
-  const tabs=useRef(['home']);const setTab=t=>{const a=tabs.current;if(a[a.length-1]===t)return;tabs.current=t==='home'?['home']:[...a,t].slice(-12);setTab0(t)};
+  const[pv,setPv]=useState(null);const tabs=useRef(['home']);const setTab=t=>{setPv(null);const a=tabs.current;if(a[a.length-1]===t)return;tabs.current=t==='home'?['home']:[...a,t].slice(-12);setTab0(t)};
   useBack(()=>{const a=tabs.current;tabs.current=a.length>1?a.slice(0,-1):['home'];setTab0(tabs.current[tabs.current.length-1])},tab!=='home'&&!redo&&!!S.profile);
   const tRef=useRef();const note=m=>{setToast(m);clearTimeout(tRef.current);tRef.current=setTimeout(()=>setToast(''),3200)};window.forgeNote=note;
   useEffect(()=>{const t=setTimeout(()=>saveState(S),250);return()=>clearTimeout(t)},[S]);
@@ -629,7 +629,7 @@ function App({init}){
   const addList=()=>EX.filter(x=>!inW(x.id)).sort((a,b)=>(a.src==='fdb')-(b.src==='fdb')||(okEq(b))-(okEq(a)));
   const ctx={S,setS,note,ask,sheet:setSheet};
   const NAVT=[['home','Today','home'],['plan','Plan','cal'],['prog','Progress','chart'],['body','Body','body'],['lib','Library','book']];
-  const view=tab==='me'?h`<${Settings} ...${ctx} tour=${openTour} rebuild=${()=>setRedo(true)} back=${()=>setTab('home')} cat=${cat} retry=${retry}/>`:tab==='home'?(logger||h`<${Home} ...${ctx} start=${start} go=${setTab} tour=${openTour}/>`):tab==='plan'?h`<${Plan} ...${ctx}/>`:tab==='prog'?h`<${Progress} S=${S} go=${setTab} sheet=${setSheet}/>`:tab==='body'?h`<${Body} ...${ctx}/>`:h`<${Library} S=${S} sheet=${setSheet} cat=${cat} retry=${retry}/>`;
+  const view=tab==='me'?h`<${Settings} ...${ctx} tour=${openTour} rebuild=${()=>setRedo(true)} programs=${()=>{setTab('plan');setPv('pg')}} back=${()=>setTab('home')} cat=${cat} retry=${retry}/>`:tab==='home'?(logger||h`<${Home} ...${ctx} start=${start} go=${setTab} tour=${openTour}/>`):tab==='plan'?h`<${Plan} key=${pv||'p'} v0=${pv} ...${ctx}/>`:tab==='prog'?h`<${Progress} S=${S} go=${setTab} sheet=${setSheet}/>`:tab==='body'?h`<${Body} ...${ctx}/>`:h`<${Library} S=${S} sheet=${setSheet} cat=${cat} retry=${retry}/>`;
   const setRow=sh&&sh.k==='set'&&A&&A.ex[sh.ei]&&A.ex[sh.ei].sets[sh.si];
   return h`<div className="max-w-md mx-auto min-h-screen" style=${{paddingBottom:'calc(150px + env(safe-area-inset-bottom))'}}>${view}
     ${sh&&sh.k==='busy'&&A&&A.ex[sh.ei]&&h`<${BusySheet} S=${S} e=${A.ex[sh.ei]} isLast=${sh.ei===A.ex.length-1} alts=${quickAlts(X(A.ex[sh.ei].id),{inW,okEq,g:gym,done:doneIds})} later=${()=>later(sh.ei)} pick=${id=>swap(sh.ei,id,'day')} more=${()=>setSheet({k:'swap',ei:sh.ei})} close=${close}/>`}
@@ -643,7 +643,6 @@ function App({init}){
       return h`<${Picker} t=${'Replace: '+o.n} close=${close} scope=${scope==='day'?'tpl':scope} setScope=${setScope} scopes=${n>1?[['tpl','This workout'],['all','All workouts']]:null} pick=${id=>{planSwap(o.id,id,scope==='all'?'all':'tpl',sh.di);close();note('Replaced with '+X(id).n)}} list=${altList(o,id=>d.ex.some(e=>e.id===id))}/>`})()}
     ${sh&&sh.k==='tadd'&&h`<${Picker} t=${'Add to '+(S.plan[sh.di]||{}).name} close=${close} pick=${id=>{setS(s=>({...s,plan:s.plan.map((d,i)=>i!==sh.di?d:{...d,ex:[...d.ex,defEx(id)]})}));close()}} list=${EX.filter(x=>!(S.plan[sh.di]||{ex:[]}).ex.some(e=>e.id===x.id)).sort((a,b)=>(a.src==='fdb')-(b.src==='fdb')||okEq(b)-okEq(a))}/>`}
     ${setRow&&h`<${SetSheet} q=${setRow} n=${setRow.wu?'warm-up':A.ex[sh.ei].sets.slice(0,sh.si+1).filter(t=>!t.wu).length} timed=${X(A.ex[sh.ei].id).mode==='time'} upd=${pa=>upd(sh.ei,sh.si,pa)} del=${()=>upE(sh.ei,{sets:A.ex[sh.ei].sets.filter((_,j)=>j!==sh.si)})} close=${close}/>`}
-    ${sh&&sh.k==='allprogs'&&h`<${Sheet} t="All programs" x=${close} tall><${ProgramList} S=${S} sheet=${setSheet} start="all"/><//>`}
     ${sh&&sh.k==='ready'&&h`<${ReadySheet} go=${sh.go} close=${close}/>`}
     ${sh&&sh.k==='quick'&&h`<${QuickSheet} S=${S} close=${close} go=${quick}/>`}
     ${sh&&sh.k==='plates'&&h`<${PlateSheet} w0=${sh.w} g=${gymOf(S.profile)} close=${close}/>`}
