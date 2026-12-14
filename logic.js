@@ -142,7 +142,7 @@ const bmrOf=p=>+p.ht>=120&&+p.ht<=230&&+p.bw>0?Math.round(10*p.bw+6.25*p.ht-5*(+
 function adaptMaint(S,ref){const now=new Date(),from=new Date(now);from.setDate(from.getDate()-20);const f=dk(from),t=dk(now);
   const ws=(S.weights||[]).filter(w=>w.kg>0&&w.day>=f&&w.day<=t);if(ws.length<4)return null;
   const xs=ws.map(w=>(new Date(w.day+'T12:00')-from)/864e5),span=Math.max(...xs)-Math.min(...xs);if(span<10)return null;
-  const days=Object.keys(S.nutrition||{}).filter(d=>d>=f&&d<=t).map(d=>sumDay(S.nutrition[d]).kcal).filter(k=>k>=800);if(days.length<10)return null;
+  const days=Object.keys(S.nutrition||{}).filter(d=>d>=f&&d<t).map(d=>sumDay(S.nutrition[d]).kcal).filter(k=>k>=800);if(days.length<10)return null;
   const n=xs.length,mx=xs.reduce((a,b)=>a+b,0)/n,my=ws.reduce((a,w)=>a+w.kg,0)/n,sl=xs.reduce((a,x,i)=>a+(x-mx)*(ws[i].kg-my),0)/xs.reduce((a,x)=>a+(x-mx)**2,0);
   const eat=days.reduce((a,b)=>a+b,0)/days.length;let k=eat-sl*7700;if(ref)k=Math.min(ref*1.25,Math.max(ref*.75,k));
   return{kcal:Math.round(k/10)*10,days:days.length,wi:n,wk:Math.round(sl*7*100)/100,eat:Math.round(eat)}}
