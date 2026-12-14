@@ -1,4 +1,4 @@
-const V='overload-v3.2',RT='overload-rt-v3',APP=['./','index.html','exercises.js','content.js','logic.js','ui.js','app.js','manifest.json','icon-192.png','icon-512.png','apple-touch-icon.png'];
+const V='overload-v4.0',RT='overload-rt-v3',APP=['./','index.html','exercises.js','content.js','logic.js','ui.js','app.js','manifest.json','icon-192.png','icon-512.png','apple-touch-icon.png','icon.svg','icon-maskable-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(APP)));self.skipWaiting()});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V&&x!==RT).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);

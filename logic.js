@@ -6,7 +6,7 @@ const EQN={g:'Gym',d:'Dumbbell',b:'Bodyweight'};
 const EX=[];
 function reg(x){if(EX[x.id])return EX[x.id];EX.push(x);EX[x.id]=x;return x}
 const X=id=>EX[id]||{id,n:'Unknown exercise',m:'co',s:'',e:'g',t:'i',k:null,f:0,how:[],img:null,mode:'wr',src:'missing',pat:'gen'};
-RAW.forEach((r,i)=>reg({id:i,n:r[0],m:r[1],s:r[2],e:r[3],t:r[4],k:r[5],f:r[6],how:r[7].split(/\.\s+/).map(s=>s.replace(/\.$/,'')+'.'),img:SEED_IMG[i]?[SEED_IMG[i]+'/0.jpg',SEED_IMG[i]+'/1.jpg']:null,mode:r[6]?'bw':'wr',src:'seed',pat:patOf(r[0],'strength','')}));
+RAW.forEach((r,i)=>reg({id:i,n:r[0],m:r[1],s:r[2],e:r[3],t:r[4],k:r[5],f:r[6],how:r[7].split(/\.\s+/).map(s=>s.replace(/\.$/,'')+'.'),img:SEED_IMG[i]?[SEED_IMG[i]+'/0.jpg',SEED_IMG[i]+'/1.jpg']:null,mode:r[8]||(r[6]?'bw':'wr'),src:'seed',pat:patOf(r[0],'strength','')}));
 const SEED_N=EX.length,byName=n=>EX.slice(0,SEED_N).find(x=>x.n===n);
 const SAFE_PATH=/^[\w\-./]+$/;
 function regCatalog(list){let n=0;list.forEach(r=>{if(!r||typeof r.id!=='string'||typeof r.name!=='string')return;r.images=(r.images||[]).filter(p=>typeof p==='string'&&SAFE_PATH.test(p));if(!EX['f:'+r.id]){reg(fromFdb(r));n++}});return n}
@@ -19,16 +19,61 @@ const PUSH=['Push',['ch','ch','sh','sh','tr','tr']],PULL=['Pull',['ba','ba','ba'
 const FB=[['Full Body A',['qu','ch','ba','sh','ha','co']],['Full Body B',['gl','sh','ba','ch','qu','tr']],['Full Body C',['ha','ch','ba','sh','qu','bi']]];
 const UL=[['Upper A',['ch','ba','sh','bi','tr']],['Lower A',['qu','ha','gl','ca','co']],['Upper B',['ba','ch','sh','tr','bi']],['Lower B',['ha','qu','gl','ca','co']]];
 const SPLITS={2:[FB[0],FB[1]],3:FB,4:UL,5:[PUSH,PULL,LEGS,UL[0],UL[1]],6:[PUSH,PULL,LEGS,PUSH,PULL,LEGS]};
+// v4 generator: goal, level, equipment, days, session length, focus muscles and joint limits.
+const PLYO=new Set(['Jump Squat','Burpee','Kettlebell Swing']);
+// Exercises to leave out for common joint complaints. Users can still add them by hand.
+const AVOID={knees:['Jump Squat','Burpee','Walking Lunge','Bulgarian Split Squat','Leg Extension','Hack Squat','Reverse Lunge','Step-Up','Front Squat'],
+  back:['Deadlift','Good Morning','Barbell Row','T-Bar Row','Back Squat','Sumo Deadlift','Burpee','Romanian Deadlift','Superman'],
+  shoulders:['Overhead Press','Chest Dip','Bench Dip','Pike Push-Up','Arnold Press','Skull Crusher','Barbell Bench Press','Close-Grip Bench Press'],
+  wrists:['Push-Up','Diamond Push-Up','Incline Push-Up','Front Squat','Pike Push-Up','Burpee','Mountain Climber','Barbell Curl','Skull Crusher']};
+const avoidSet=lim=>new Set((lim||[]).flatMap(k=>AVOID[k]||[]));
+const HARD=new Set(['Chest Dip','Pull-Up','Chin-Up','Pike Push-Up','Diamond Push-Up','Deadlift','Front Squat','Hanging Leg Raise','Ab Wheel Rollout','Good Morning','T-Bar Row']);
+const REPS={strength:[3,6],muscle:[8,12],fat:[12,15],general:[8,12],athletic:[5,8]};
+const SLOTS_BY_MIN=m=>m<=30?4:m<=45?5:m<=60?6:7;
 function gen(p){
-  const ok=EX.slice(0,SEED_N).filter(x=>ALLOW[p.equip].includes(x.e)),use={};
-  const sets=p.level==='beginner'?2:3,rep=p.goal==='strength'?[3,6]:p.goal==='fat'?[12,15]:[8,12];
-  return SPLITS[p.days].map(([name,slots])=>{const day=new Set(),ex=[];
-    slots.forEach(m=>{let c=ok.filter(x=>x.m===m);if(!c.length)c=ok.filter(x=>x.s.includes(m));
-      c=c.filter(x=>!day.has(x.id)).sort((a,b)=>(use[a.id]||0)-(use[b.id]||0)||(a.t==='c'?0:1)-(b.t==='c'?0:1));
+  const bad=avoidSet(p.limits),cond=p.goal==='fat'||p.goal==='athletic';
+  const ok=EX.slice(0,SEED_N).filter(x=>ALLOW[p.equip].includes(x.e)&&!bad.has(x.n)&&(x.mode!=='time'||x.m==='co')&&(cond||!PLYO.has(x.n))),use={};
+  const sets=p.level==='beginner'||p.level==='new'?2:3,rep=REPS[p.goal]||REPS.muscle,n=SLOTS_BY_MIN(+p.min||60),focus=(p.focus||[]).filter(m=>MU[m]);
+  return SPLITS[p.days].map(([name,base],di)=>{const day=new Set(),ex=[];
+    // Session length sets the number of slots; focus muscles get an extra slot near the front.
+    let slots=[...base];focus.forEach(m=>{if(slots.some(q=>GRP_OF(q)===GRP_OF(m)||base.length>=6&&q===m))slots.splice(1,0,m)});
+    while(slots.length<n)slots.push(['co','sh','bi','tr','gl','ca'][slots.length%6]);slots=slots.slice(0,n);
+    if(p.goal==='athletic'&&slots.some(q=>['qu','ha','gl'].includes(q)))slots.unshift('plyo');
+    slots.forEach(m=>{let c=m==='plyo'?ok.filter(x=>PLYO.has(x.n)):ok.filter(x=>x.m===m);if(!c.length)c=ok.filter(x=>x.s.includes(m));
+      const nw=p.level==='new'||p.level==='beginner'&&p.equip==='b';c=c.filter(x=>!day.has(x.id)).sort((a,b)=>(nw?HARD.has(a.n)-HARD.has(b.n):0)||(use[a.id]||0)-(use[b.id]||0)||(a.t==='c'?0:1)-(b.t==='c'?0:1)||(a.mode==='time')-(b.mode==='time'));
       const x=c[0];if(!x)return;use[x.id]=(use[x.id]||0)+1;day.add(x.id);
-      ex.push({id:x.id,sets:x.t==='c'?sets+(p.goal==='strength'&&p.level!=='beginner'?1:0):sets,rep:x.t==='c'?rep:[Math.max(rep[0],10),Math.max(rep[1],15)]})});
+      const r=x.mode==='time'?[20,45]:m==='plyo'?[5,8]:x.t==='c'?rep:[Math.max(rep[0],10),Math.max(rep[1],15)];
+      ex.push({id:x.id,sets:x.t==='c'?sets+(p.goal==='strength'&&sets>2?1:0):sets,rep:r})});
     return{name,ex}});
 }
+// One-off workout built around the freshest muscles (or a chosen area) for a given time.
+const QAREA={upper:['ch','ba','sh','ba','bi','tr','sh'],lower:['qu','ha','gl','qu','ca','co','gl'],full:['qu','ch','ba','sh','ha','co','bi'],core:['co','co','gl','co','ba','co','co']};
+function quickGen(o,rec){const n=SLOTS_BY_MIN(o.min),p={goal:o.goal||'muscle',level:o.level||'beginner',equip:o.equip||'g',limits:o.limits};let slots;
+  if(o.area==='fresh'){const big=['ch','ba','qu','ha','sh','gl'],small=['bi','tr','ca','co'];const r=m=>rec?rec[m]:100;
+    const ms=[...big].sort((a,b)=>r(b)-r(a)).filter(m=>r(m)>=50).slice(0,Math.max(2,n-2));const sm=[...small].sort((a,b)=>r(b)-r(a)).filter(m=>r(m)>=50);
+    slots=[...ms,...sm,...ms,...QAREA.core].slice(0,n)}
+  else slots=QAREA[o.area||'full'].slice(0,n);
+  const bad=avoidSet(p.limits),cond=p.goal==='fat'||p.goal==='athletic';
+  const ok=EX.slice(0,SEED_N).filter(x=>ALLOW[p.equip].includes(x.e)&&!bad.has(x.n)&&(x.mode!=='time'||x.m==='co')&&(cond||!PLYO.has(x.n)));
+  const day=new Set(),ex=[],sets=p.level==='new'||p.level==='beginner'?2:3,rep=REPS[p.goal]||REPS.muscle,seed=o.seed||0;
+  slots.forEach((m,i)=>{let c=ok.filter(x=>x.m===m&&!day.has(x.id));if(!c.length)return;c.sort((a,b)=>(a.t==='c'?0:1)-(b.t==='c'?0:1));const top=c.filter(x=>x.t===c[0].t);const x=top[(seed+i)%top.length];day.add(x.id);
+    ex.push({id:x.id,sets,rep:x.mode==='time'?[20,45]:x.t==='c'?rep:[Math.max(rep[0],10),Math.max(rep[1],15)]})});
+  return{name:{fresh:'Quick workout',full:'Quick full body',upper:'Quick upper body',lower:'Quick lower body',core:'Quick core'}[o.area||'full'],ex}}
+const GRP_OF=m=>Object.keys(GRP).find(g=>GRP[g].includes(m))||m;
+// Replace exercises a user should avoid with the closest safe alternative for the same muscle.
+function safePlan(plan,p){const bad=avoidSet(p.limits);if(!bad.size)return plan;const pool=EX.slice(0,SEED_N).filter(x=>!bad.has(x.n)&&ALLOW[p.equip||'g'].includes(x.e));
+  return plan.map(d=>{const used=new Set(d.ex.map(e=>e.id));return{...d,ex:d.ex.map(e=>{const x=X(e.id);if(!bad.has(x.n))return e;
+    const alt=pool.filter(y=>y.m===x.m&&!used.has(y.id)&&(y.mode==='time')===(x.mode==='time')).sort((a,b)=>(b.t===x.t)-(a.t===x.t))[0];if(!alt)return e;used.add(alt.id);return{...e,id:alt.id}})}})}
+// How well a program fits the onboarding answers (higher is better).
+function fitScore(pg,p){let s=0;const lv=p.level||'beginner';
+  if(pg.eq===p.equip)s+=4;else if(ALLOW[p.equip].includes(pg.eq))s+=1;else s-=8;
+  s+=pg.days===+p.days?4:Math.abs(pg.days-p.days)===1?1:-2;
+  if((pg.g||[]).includes(p.goal))s+=pg.g[0]===p.goal?4:2;
+  if((pg.lv||[]).includes(lv))s+=3;else if(lv==='new'&&(pg.lv||[]).includes('beginner'))s+=1;
+  if(p.min){const d=Math.abs((pg.min||60)-p.min);s+=d<=10?2:d<=20?0:-2}
+  if(+p.age>=40&&pg.id==='mast3')s+=4;
+  const bad=avoidSet(p.limits);s-=pg.w.reduce((a,[,l])=>a+l.filter(e=>bad.has(e[0])).length,0)*.5;return s}
+const rankPrograms=p=>[...PROGRAMS].map(pg=>({pg,s:fitScore(pg,p)})).sort((a,b)=>b.s-a.s);
 const progPlan=pg=>pg.w.map(([name,list])=>({name,ex:list.map(([n,sets,a,b])=>({id:byName(n).id,sets,rep:[a,b]}))}));
 
 // ───────── Strength model ─────────
@@ -63,7 +108,7 @@ function exHistory(sessions,id,bw){const out=[];sessions.forEach(s=>{const t=s.s
 const dk=d=>{d=new Date(d);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const mon=d=>{d=new Date(d);d.setHours(12,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d};
 const WD={2:[1,4],3:[1,3,5],4:[1,2,4,5],5:[1,2,3,5,6],6:[1,2,3,4,5,6]};
-function mkSched(n,days){const s={},d=new Date();d.setHours(12,0,0,0);let i=0;for(let k=0;k<182;k++){if((WD[days]||WD[3]).includes(d.getDay()))s[dk(d)]={d:i++%n};d.setDate(d.getDate()+1)}return s}
+function mkSched(n,days,wd){const W=Array.isArray(wd)&&wd.length?wd:(WD[days]||WD[3]);const s={},d=new Date();d.setHours(12,0,0,0);let i=0;for(let k=0;k<182;k++){if(W.includes(d.getDay()))s[dk(d)]={d:i++%n};d.setDate(d.getDate()+1)}return s}
 // Approximate weekly working-set landmarks [MEV, MAV low, MAV high]; secondary muscles count half a set.
 const LM={ch:[8,12,20],ba:[8,14,22],sh:[6,12,20],bi:[6,10,18],tr:[4,8,16],qu:[6,10,18],ha:[4,8,14],gl:[0,4,12],ca:[6,10,16],co:[0,6,14]};
 function setVol(sets){const v={};Object.keys(MU).forEach(m=>v[m]=0);sets.forEach(t=>{if(t.wu)return;const x=X(t.ex);v[x.m]+=1;x.s&&x.s.split(',').forEach(m=>{if(m in v)v[m]+=.5})});return v}
@@ -81,6 +126,32 @@ function summarize(sess,prior,bw){const work=sess.sets.filter(t=>!t.wu),prs=[];c
 function nutT(p){const k=Math.round(p.bw*(p.sex==='f'?31:33)*({bulk:1.1,cut:.8,recomp:1,maint:1}[p.diet||'maint'])),pr=Math.round(p.bw*({bulk:2,cut:2.2,recomp:2.2,maint:1.8}[p.diet||'maint'])),f=Math.round(k*.25/9);return{kcal:k,p:pr,f,c:Math.max(0,Math.round((k-pr*4-f*9)/4))}}
 const sumDay=a=>(a||[]).reduce((r,e)=>({kcal:r.kcal+e.kcal,p:r.p+e.p,c:r.c+e.c,f:r.f+e.f}),{kcal:0,p:0,c:0,f:0});
 const warm=w=>[[.4,8],[.6,5],[.8,3]].map(([a,r])=>({w:Math.max(0,Math.round(w*a/2.5)*2.5),r,d:0,wu:1}));
+
+// ───────── v4 coaching: recovery, next targets, readiness, plates ─────────
+// Per-muscle recovery (0–100). Each working set adds fatigue (secondary muscles half) that fades over 72 hours.
+function recovery(sessions,now=Date.now()){const f={};Object.keys(MU).forEach(m=>f[m]=0);
+  for(let i=sessions.length-1;i>=0;i--){const s=sessions[i],hrs=(now-new Date(s.date))/36e5;if(hrs>96)break;if(hrs<0)continue;const k=Math.max(0,1-hrs/72);
+    s.sets.forEach(t=>{if(t.wu)return;const x=X(t.ex);f[x.m]+=k;(x.s||'').split(',').forEach(m=>{if(m in f)f[m]+=k/2})})}
+  const o={};Object.keys(MU).forEach(m=>o[m]=Math.max(0,Math.round(100-f[m]*11)));return o}
+// Readiness from a 3-question check-in, each answer 1 (poor) to 3 (great). Returns 0–100.
+const readyScore=r=>Math.round(((r.sleep||2)+(r.energy||2)+(r.sore||2)-3)/6*100);
+const isLowerCompound=x=>x.t==='c'&&['qu','ha','gl'].includes(x.m);
+const incOf=x=>x.e==='d'?2:x.e==='b'?2.5:isLowerCompound(x)?5:2.5;
+const r25=w=>Math.round(w/2.5)*2.5;
+// Next-session target from the last time this exercise was done (double progression), adjusted for readiness.
+function nextTarget(last,e,x,ready){const L=(last||[]).filter(t=>!t.wu);if(!L.length)return null;const rep=e.rep||[8,12],low=ready!=null&&ready<40;
+  if(x.mode==='time'){const sec=Math.max(...L.map(t=>+t.sec||0));const up=L.every(t=>(+t.sec||0)>=rep[1]);return{sec:low?sec:up?sec+5:sec,why:low?'Low readiness: hold what you did last time.':up?'You held the top of the range on every set. Add 5 seconds.':'Match last time and try to add a few seconds.'}}
+  const w=Math.max(...L.map(t=>+t.w||0)),minR=Math.min(...L.map(t=>+t.r||0)),allTop=L.every(t=>(+t.r||0)>=rep[1]);
+  let o;if(x.mode==='bw'&&!w)o=allTop?{w:0,r:rep[1]+1,why:'You hit '+rep[1]+' reps on every set. Go for '+(rep[1]+1)+', or add a little weight.'}:{w:0,r:Math.min(rep[1],minR+1),why:'Same as last time, plus one rep per set.'};
+  else if(allTop){const inc=incOf(x);o={w:w+inc,r:rep[0],why:'You hit '+rep[1]+' reps on every set last time. Add '+inc+' kg.'}}
+  else if(minR<rep[0]-1)o={w,r:rep[0],why:'Stay at '+w+' kg until every set reaches '+rep[0]+' reps.'};
+  else o={w,r:Math.min(rep[1],Math.max(rep[0],minR+1)),why:'Same weight. Aim for '+Math.min(rep[1],Math.max(rep[0],minR+1))+' reps on each set.'};
+  if(low&&o.w>0){o.w=Math.max(0,r25(o.w*.9));o.why='Low readiness today: 10% lighter and one set fewer. Quality over load.'}
+  return o}
+// Barbell detection for the plate calculator.
+const BARBELL=/barbell|back squat|front squat|^deadlift|sumo deadlift|overhead press|good morning|close-grip bench|skull crusher/i;
+const isBarbell=x=>x.src==='fdb'?x.eqName==='barbell':x.e==='g'&&BARBELL.test(x.n);
+function plates(total,bar=20,set=[25,20,15,10,5,2.5,1.25]){let side=(total-bar)/2;const out=[];if(!(side>0))return{out,left:0};for(const p of set){while(side>=p-1e-9){out.push(p);side-=p}}return{out,left:Math.round(side*2*100)/100}}
 
 // ───────── Storage: IndexedDB (overload_db) with in-memory fallback ─────────
 const DB=(()=>{let db=null;const mem={kv:{},photos:{}};
@@ -121,4 +192,4 @@ async function readBackup(d){let state,photos=null;
   if(photos){await DB.clear('photos');for(const p of photos){if(typeof p.data==='string'&&p.data.startsWith('data:image/'))await DB.put('photos',{id:p.id,day:p.day,pose:p.pose||'Front',blob:await dataToBlob(p.data)})}}
   return state}
 
-if(typeof module!=='undefined')module.exports={gen,EX,X,e1,liftScore,ageF,bestMap,muscleScores,summarize,progPlan,mkSched,weekVol,dk};
+if(typeof module!=='undefined')module.exports={gen,quickGen,safePlan,rankPrograms,recovery,nextTarget,plates,readyScore,EX,X,e1,liftScore,ageF,bestMap,muscleScores,summarize,progPlan,mkSched,weekVol,dk};
