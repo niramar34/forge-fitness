@@ -96,7 +96,7 @@ Screenshots are from a 390 × 844 phone viewport with sample data.
 - Forge is a Progressive Web App. A service worker (`sw.js`) caches the app shell on first visit, serves it from the network when it can and falls back to the cache when the network is slow (4 s) or gone.
 - All data (workouts, plan, nutrition, measurements, photos, settings) lives in IndexedDB on the device, with a localStorage fallback. Nothing is sent to a server, and there is no sign-in.
 - The exercise catalog is downloaded once and stored in IndexedDB; the food search list (`tzameret.json`) is cached with the app shell. Open Food Facts barcode lookups are the only feature that needs a connection, and products saved to My foods skip it.
-- Back up or move to a new phone with **Settings → Backup** (a JSON file that includes photos).
+- Back up or move to a new phone with **Settings → Backup** (a JSON file that includes photos). Settings shows the last backup date, and Today reminds you once you have 5+ workouts and no backup in 30 days.
 
 ### Typical workflow
 
