@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-<script>tailwind.config={theme:{extend:{colors:{ink:'#0B0F17',card:'#131A26',well:'#1B2433',line:'rgba(255,255,255,0.08)',brand:'#3B82F6',ok:'#10B981',warn:'#F59E0B',bad:'#F87171',mute:'#8A96A8',dim:'#5B677A',fg:'#E8EDF5'}}}}</script>
+<script>tailwind.config={theme:{extend:{colors:{ink:'#0B0F17',card:'#131A26',well:'#1B2433',line:'rgba(255,255,255,0.08)',brand:'#3B82F6',pri:'#2563EB',ok:'#10B981',warn:'#F59E0B',bad:'#F87171',mute:'#8A96A8',dim:'#808DA1',fg:'#E8EDF5'}}}}</script>
 <style>
 :root{color-scheme:dark}
 html,body{background:#0B0F17;color:#E8EDF5}
@@ -39,4 +39,5 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
 <script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
 <script src="exercises.js"></script><script src="content.js"></script><script src="logic.js"></script><script src="ui.js"></script><script src="app.js"></script>
+<script>if(!window.React||!window.ReactDOM||!window.htm)document.getElementById('root').innerHTML='<div style="display:flex;flex-direction:column;gap:14px;height:80vh;align-items:center;justify-content:center;text-align:center;padding:24px;color:#E8EDF5;font:600 15px system-ui">Overload could not load. Connect to the internet once so it can be saved for offline use.<button onclick="location.reload()" style="font:inherit;color:#fff;background:#2563EB;border:0;border-radius:12px;padding:12px 20px">Try again</button></div>'</script>
 </body></html>

@@ -3,7 +3,10 @@ const cls=(...a)=>a.filter(Boolean).join(' ');
 const fd=d=>new Date(d).toLocaleDateString(undefined,{month:'short',day:'numeric'});
 const fmtDay=k=>new Date(k+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'});
 const kg=v=>Math.round(v).toLocaleString();
-const beep=()=>{try{const c=new(window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.value=.15;o.start();o.stop(c.currentTime+.25)}catch(e){}};
+// One shared AudioContext. Browsers start it suspended unless it is created or resumed inside a tap,
+// so audio() is also called from the "complete set" tap to unlock the rest-timer beep.
+let _ac=null;const audio=()=>{try{_ac=_ac||new(window.AudioContext||window.webkitAudioContext)();if(_ac.state==='suspended')_ac.resume()}catch(e){}return _ac};
+const beep=()=>{const c=audio();if(!c)return;try{const o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.value=.15;o.start();o.stop(c.currentTime+.25)}catch(e){}};
 const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
 
 // ───────── Icons (original line icons, 24px grid) ─────────
@@ -12,16 +15,21 @@ const Ic=({n,s=20,c='',w=2})=>h`<svg viewBox="0 0 24 24" width=${s} height=${s} 
 
 // ───────── Primitives ─────────
 const Card=({c='',children,on})=>h`<div onClick=${on} className=${'rounded-2xl bg-card hair p-4 '+c}>${children}</div>`;
-const BV={p:'bg-brand text-white',s:'bg-well text-fg',g:'bg-transparent text-mute',ok:'bg-ok text-ink',d:'bg-bad/15 text-bad'};
+const BV={p:'bg-pri text-white',s:'bg-well text-fg',g:'bg-transparent text-mute',ok:'bg-ok text-ink',d:'bg-bad/15 text-bad'};
 const Btn=({on,v='p',c='',children,dis})=>h`<button disabled=${dis} onClick=${on} className=${cls('tap rounded-xl px-4 py-3 font-semibold disabled:opacity-40 inline-flex items-center justify-center gap-2',BV[v],c)}>${children}</button>`;
 const Seg=({v,set,o,c=''})=>h`<div className=${'flex bg-card hair rounded-xl p-1 mb-4 gap-1 '+c} role="tablist">${o.map(([k,l])=>h`<button key=${k} role="tab" aria-selected=${v===k} onClick=${()=>set(k)} className=${cls('tap flex-1 py-2 rounded-lg text-sm font-semibold whitespace-nowrap px-1',v===k?'bg-well text-fg shadow':'text-mute')}>${l}</button>`)}</div>`;
-const Chip=({on,act,children})=>h`<button onClick=${on} className=${cls('tap px-3 py-1.5 rounded-full text-sm whitespace-nowrap border',act?'bg-brand border-brand text-white':'bg-card border-line text-mute')}>${children}</button>`;
+const Chip=({on,act,children})=>h`<button onClick=${on} className=${cls('tap px-3 py-1.5 rounded-full text-sm whitespace-nowrap border',act?'bg-pri border-pri text-white':'bg-card border-line text-mute')}>${children}</button>`;
 const H1=({children,r})=>h`<div className="flex items-center justify-between mb-4 mt-1"><h1 className="d text-[44px] leading-none">${children}</h1>${r}</div>`;
 const H2=({children,r})=>h`<div className="flex items-baseline justify-between mb-3"><h2 className="d text-[28px] leading-none">${children}</h2>${r}</div>`;
 const Lbl=({children})=>h`<div className="text-sm font-semibold text-mute mb-2">${children}</div>`;
 const inp='w-full bg-well rounded-xl px-3 py-2.5 text-center text-lg num';
 const sm='bg-well rounded-xl px-3 py-2.5 w-full';
 const Badge=({s})=>{if(s==null)return h`<span className="text-xs text-dim">Not scored</span>`;const t=tierOf(s);return h`<span className="text-[11px] font-bold px-2 py-0.5 rounded-full" style=${{background:t[2]+'26',color:t[2]}}>${t[1]}</span>`};
+
+// Number input that can be cleared while typing: it commits only values in [min,max] and restores the saved value on blur.
+function NumField({value,commit,min=0,max=1e4,...rest}){const[d,setD]=useState(value==null?'':String(value));
+  useEffect(()=>{if(+d!==+value)setD(value==null?'':String(value))},[value]);
+  return h`<input type="number" ...${rest} value=${d} onChange=${e=>{const v=e.target.value;setD(v);if(v!==''&&+v>=min&&+v<=max)commit(+v)}} onBlur=${()=>setD(value==null?'':String(value))}/>`}
 
 // ───────── Bottom sheet with slide-up + blur, animated close ─────────
 // Counts open sheets so stacked sheets (e.g. a confirm over a program preview) release the scroll lock correctly.
@@ -32,7 +40,7 @@ function Sheet({t,x,children,tall}){const[out,setOut]=useState(false);
   return h`<div className=${cls('scrim fixed inset-0 z-50 flex items-end',out&&'out')} onClick=${close} role="dialog" aria-modal="true" aria-label=${typeof t==='string'?t:'Sheet'}>
     <div className=${cls('sheet w-full max-w-md mx-auto bg-card rounded-t-[28px] border-t border-line px-4 pt-2 overflow-y-auto',tall?'h-[92vh]':'max-h-[88vh]')} onClick=${e=>e.stopPropagation()}>
       <div className="w-10 h-1.5 rounded-full bg-white/15 mx-auto mb-3"></div>
-      <div className="flex justify-between items-start gap-3 mb-3"><div className="d text-[30px] leading-[1.05]">${t}</div><button aria-label="Close" className="tap w-9 h-9 shrink-0 rounded-full bg-well text-mute flex items-center justify-center" onClick=${close}><${Ic} n="x" s=${18}/></button></div>
+      <div className="flex justify-between items-start gap-3 mb-3"><div className="d text-[30px] leading-[1.05]">${t}</div><button aria-label="Close" className="tap w-11 h-11 -mr-1 shrink-0 rounded-full bg-well text-mute flex items-center justify-center" onClick=${close}><${Ic} n="x" s=${18}/></button></div>
       ${children}</div></div>`}
 
 // Promise-based confirm sheet: await ask('Delete?',{yes:'Delete',danger:true})
@@ -46,7 +54,7 @@ const Ring=({v,max,l,u,col})=>{const r=26,c=2*Math.PI*r,p=Math.min(1,v/(max||1))
 const Rings=({e,t})=>h`<div className="grid grid-cols-4 gap-1"><${Ring} v=${e.kcal} max=${t.kcal} l="Calories" u="" col="#3B82F6"/><${Ring} v=${e.p} max=${t.p} l="Protein" u="g" col="#10B981"/><${Ring} v=${e.c} max=${t.c} l="Carbs" u="g" col="#F59E0B"/><${Ring} v=${e.f} max=${t.f} l="Fat" u="g" col="#A78BFA"/></div>`;
 const Line=({s,hgt=96,fmt=v=>Math.round(v*10)/10,bare})=>{const a=s.flatMap(q=>q.p);if(a.length<2)return h`<div className="text-xs text-dim py-3">Log at least two entries to see a trend.</div>`;
   const xs=a.map(q=>q[0]),ys=a.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),X_=x=>6+(x1===x0?140:(x-x0)/(x1-x0)*288),Y=y=>hgt-8-(y1===y0?.5:(y-y0)/(y1-y0))*(hgt-20);
-  return h`<svg viewBox=${'0 0 300 '+hgt} className="w-full">${!bare&&h`<g><line x1="0" x2="300" y1=${Y(y1)} y2=${Y(y1)} stroke="rgba(255,255,255,.06)"/><line x1="0" x2="300" y1=${Y(y0)} y2=${Y(y0)} stroke="rgba(255,255,255,.06)"/><text x="298" y=${Y(y1)-3} textAnchor="end" fontSize="9" fill="#5B677A">${fmt(y1)}</text><text x="298" y=${Y(y0)-3} textAnchor="end" fontSize="9" fill="#5B677A">${fmt(y0)}</text></g>`}
+  return h`<svg viewBox=${'0 0 300 '+hgt} className="w-full">${!bare&&h`<g><line x1="0" x2="300" y1=${Y(y1)} y2=${Y(y1)} stroke="rgba(255,255,255,.06)"/><line x1="0" x2="300" y1=${Y(y0)} y2=${Y(y0)} stroke="rgba(255,255,255,.06)"/><text x="298" y=${Y(y1)-3} textAnchor="end" fontSize="9" fill="#808DA1">${fmt(y1)}</text><text x="298" y=${Y(y0)-3} textAnchor="end" fontSize="9" fill="#808DA1">${fmt(y0)}</text></g>`}
   ${s.map((q,i)=>h`<g key=${i}><polyline fill="none" stroke=${q.c} strokeWidth="2.2" strokeLinejoin="round" points=${q.p.map(t=>X_(t[0])+','+Y(t[1])).join(' ')}/>${q.dots!==false&&q.p.length<40&&q.p.map((t,j)=>h`<circle key=${j} cx=${X_(t[0])} cy=${Y(t[1])} r="2.6" fill=${q.c}/>`)}</g>`)}</svg>`};
 function Radar({sc}){const ks=Object.keys(MU),pt=(i,v)=>{const a=-Math.PI/2+i*2*Math.PI/ks.length;return[110+Math.cos(a)*82*v/100,110+Math.sin(a)*82*v/100].join(',')};
   return h`<svg viewBox="-18 0 256 220" className="w-full max-w-[320px] mx-auto">${[25,50,75,100].map(v=>h`<polygon key=${v} points=${ks.map((_,i)=>pt(i,v)).join(' ')} fill="none" stroke="rgba(255,255,255,.08)"/>`)}
@@ -60,7 +68,7 @@ const BASE='#1E2838',PRI='#FB7185',SEC='#2DD4BF';
 // Primary muscle marker + equipment, replacing "A · B · C" meta strings.
 const Meta=({x,type})=>h`<span className="inline-flex items-center gap-1.5 min-w-0 max-w-full"><span className="w-1.5 h-1.5 rounded-full shrink-0" style=${{background:PRI}}></span><span className="text-fg/85 shrink-0">${MU[x.m]}</span><span className="text-dim truncate ml-1">${x.src==='fdb'&&x.eqName?x.eqName[0].toUpperCase()+x.eqName.slice(1):EQN[x.e]}${type?(x.t==='c'?', compound':', isolation'):''}${x.mode==='time'?', timed':x.mode==='bw'&&x.e!=='b'?', bodyweight':''}</span></span>`;
 // Strength Score as a bumper plate: rim = tier colour, tier name stamped on the rubber, score on the hub.
-function Plate({s}){const t=s==null?null:tierOf(s),c=t?t[2]:'#283244',ink=t?'#0B0F17':'#5B677A';
+function Plate({s}){const t=s==null?null:tierOf(s),c=t?t[2]:'#283244',ink=t?'#0B0F17':'#808DA1';
   return h`<svg viewBox="0 0 220 220" className="plate w-60 h-60 mx-auto block" role="img" aria-label=${s==null?'Strength score not available yet':'Strength score '+Math.round(s)+', '+t[1]}>
     <defs><path id="arcT" d="M 34 110 A 76 76 0 0 1 186 110"/><path id="arcB" d="M 21 110 A 89 89 0 0 0 199 110"/></defs>
     <circle cx="110" cy="110" r="107" fill=${c}/><circle cx="110" cy="110" r="105" fill="none" stroke="rgba(0,0,0,.2)" strokeWidth="2.5"/><circle cx="110" cy="110" r="97" fill="none" stroke="rgba(0,0,0,.12)" strokeWidth="1.2"/>
@@ -97,14 +105,14 @@ function Player({x}){const fr=(x.img||[]).map(imgUrl);const[i,setI]=useState(0),
   <a href=${yt} target="_blank" rel="noopener noreferrer" className="tap mt-3 w-full rounded-xl px-4 py-3 font-semibold bg-well text-fg flex items-center justify-center gap-2"><${Ic} n="video" s=${18}/>Watch video tutorial</a></div>`}
 
 // ───────── Floating rest timer pill ─────────
-function Rest({end,total,set}){const[n,setN]=useState(Date.now());useEffect(()=>{const i=setInterval(()=>setN(Date.now()),250);return()=>clearInterval(i)},[]);
-  const left=Math.ceil((end-n)/1000),over=left<=0,p=Math.max(0,Math.min(1,(end-n)/(total||1)));
+const Rest=React.memo(function Rest({end,total,set}){const[n,setN]=useState(Date.now());useEffect(()=>{const i=setInterval(()=>setN(Date.now()),250);return()=>clearInterval(i)},[]);
+  const left=Math.ceil((end-n)/1000),over=left<=0,p=Math.max(0,Math.min(1,(end-n)/(total||1))),clock=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
   useEffect(()=>{if(over){buzz([200,100,200]);beep();const t=setTimeout(()=>set(0),1500);return()=>clearTimeout(t)}},[over]);
-  const b='tap h-9 px-3 rounded-full bg-white/10 text-sm font-bold num';
-  return h`<div className="fixed left-0 right-0 z-30 px-3 pointer-events-none" style=${{bottom:'calc(70px + env(safe-area-inset-bottom))'}}><div className="pop pointer-events-auto max-w-md mx-auto rounded-full bg-[#1B2433]/95 border border-line shadow-2xl flex items-center gap-2 pl-2 pr-2 py-1.5" style=${{backdropFilter:'blur(12px)',WebkitBackdropFilter:'blur(12px)'}}>
-    <svg viewBox="0 0 36 36" className="w-9 h-9 shrink-0"><circle cx="18" cy="18" r="15" fill="none" stroke="rgba(255,255,255,.1)" strokeWidth="3.5"/><circle cx="18" cy="18" r="15" fill="none" stroke=${over?'#10B981':'#3B82F6'} strokeWidth="3.5" strokeLinecap="round" strokeDasharray="94.2" strokeDashoffset=${94.2*(1-p)} transform="rotate(-90 18 18)"/></svg>
-    <div className="flex-1"><div className="d text-2xl leading-none num">${over?'Go':Math.floor(left/60)+':'+String(left%60).padStart(2,'0')}</div><div className="text-[11px] text-mute">Rest</div></div>
-    <button className=${b} onClick=${()=>set(end-15000,total)}>−15</button><button className=${b} onClick=${()=>set(end+15000,total+15000)}>+15</button><button className=${b+' !bg-brand'} onClick=${()=>set(0)}>Skip</button></div></div>`}
+  const b='tap h-11 min-w-[44px] px-3 rounded-full bg-white/10 text-sm font-bold num';
+  return h`<div className="fixed left-0 right-0 z-30 px-3 pointer-events-none" style=${{bottom:'calc(70px + env(safe-area-inset-bottom))'}}><div className="pop pointer-events-auto max-w-md mx-auto rounded-full bg-[#1B2433]/95 border border-line shadow-2xl flex items-center gap-2 pl-2 pr-1.5 py-1.5" style=${{backdropFilter:'blur(12px)',WebkitBackdropFilter:'blur(12px)'}}>
+    <svg viewBox="0 0 36 36" className="w-10 h-10 shrink-0" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke="rgba(255,255,255,.1)" strokeWidth="3.5"/><circle cx="18" cy="18" r="15" fill="none" stroke=${over?'#10B981':'#3B82F6'} strokeWidth="3.5" strokeLinecap="round" strokeDasharray="94.2" strokeDashoffset=${94.2*(1-p)} transform="rotate(-90 18 18)"/></svg>
+    <div className="flex-1" role="timer" aria-label=${over?'Rest over':'Rest '+clock}><div className="text-[22px] font-extrabold tracking-tight leading-none num">${over?'Go':clock}</div><div className="text-[11px] text-mute">Rest</div></div>
+    <button aria-label="Rest 15 seconds less" className=${b} onClick=${()=>set(end-15000,total)}>−15</button><button aria-label="Rest 15 seconds more" className=${b} onClick=${()=>set(end+15000,total+15000)}>+15</button><button className=${b+' !bg-pri text-white'} onClick=${()=>set(0)}>Skip</button></div></div>`});
 
 // ───────── Share card (Canvas) ─────────
 async function drawShareCard(sum){try{await document.fonts.load('800 60px "Big Shoulders Display"')}catch(e){}
