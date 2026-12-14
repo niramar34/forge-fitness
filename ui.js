@@ -46,11 +46,24 @@ function NumField({value,commit,min=0,max=1e4,...rest}){const[d,setD]=useState(v
   useEffect(()=>{if(+d!==+value)setD(value==null?'':String(value))},[value]);
   return h`<input type="number" ...${rest} value=${d} onChange=${e=>{const v=e.target.value;setD(v);if(v!==''&&+v>=min&&+v<=max)commit(+v)}} onBlur=${()=>setD(value==null?'':String(value))}/>`}
 
+// ───────── Phone back button ─────────
+// The app keeps one extra history entry on top of its own. A back press removes it; we then close the top sheet,
+// go back a screen, or ask before leaving, and put the entry back. Screens and sheets register with useBack.
+const _back=[];let _leaving=false;
+function useBack(fn,on=true){const r=useRef(fn);r.current=fn;useEffect(()=>{if(!on)return;const e={f:()=>r.current()};_back.push(e);if(history.state&&history.state.forge==='base'&&!_leaving)history.pushState({forge:'top'},'');return()=>{const i=_back.indexOf(e);if(i>=0)_back.splice(i,1)}},[on])}
+function initBack(){try{history.replaceState({forge:'base'},'');history.pushState({forge:'top'},'')}catch(e){return}
+  addEventListener('popstate',async()=>{if(_leaving)return;const top=_back[_back.length-1];
+    if(top){history.pushState({forge:'top'},'');top.f();return}
+    // Nothing left to close: ask. A second back press while asking leaves the app (there is no entry left to stop it).
+    _leaving=true;const go=await ask(T('Your workout and data stay saved on this phone.'),{title:T('Exit Forge?'),yes:T('Exit')});_leaving=false;
+    // Installed apps cannot always close themselves; then the next back press closes it.
+    if(go){try{window.close()}catch(e){}history.back();setTimeout(()=>{if(!document.hidden&&window.forgeNote)forgeNote(T('Press back again to close Forge'))},400)}else history.pushState({forge:'top'},'')})}
+
 // ───────── Bottom sheet with slide-up + blur, animated close ─────────
 // Counts open sheets so stacked sheets (e.g. a confirm over a program preview) release the scroll lock correctly.
 let _open=0;
 function Sheet({t,x,children,tall}){const[out,setOut]=useState(false);
-  const close=()=>{setOut(true);setTimeout(x,200)};
+  const close=()=>{setOut(true);setTimeout(x,200)};useBack(close);
   useEffect(()=>{_open++;document.body.style.overflow='hidden';const k=e=>e.key==='Escape'&&close();addEventListener('keydown',k);return()=>{_open=Math.max(0,_open-1);if(!_open)document.body.style.overflow='';removeEventListener('keydown',k)}},[]);
   return h`<div className=${cls('scrim fixed inset-0 z-50 flex items-end',out&&'out')} onClick=${close} role="dialog" aria-modal="true" aria-label=${typeof t==='string'?t:'Sheet'}>
     <div className=${cls('sheet w-full max-w-md mx-auto bg-card rounded-t-[28px] border-t border-line px-4 pt-2 overflow-y-auto',tall?'h-[92vh]':'max-h-[88vh]')} onClick=${e=>e.stopPropagation()}>

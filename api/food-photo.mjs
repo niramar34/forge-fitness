@@ -38,8 +38,13 @@ const MAX_B64 = 2_000_000; // about 1.5 MB of JPEG; the app sends about 150 KB
 const num = (v, max) => Math.max(0, Math.min(max, Math.round((Number(v) || 0) * 10) / 10));
 
 export default async function handler(req, res) {
+  // GET tells the app whether meal photos are switched on, without revealing anything about the key.
+  if (req.method === 'GET') {
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(200).json({ ready: !!process.env.ANTHROPIC_API_KEY });
+  }
   if (req.method !== 'POST') {
-    res.setHeader('Allow', 'POST');
+    res.setHeader('Allow', 'GET, POST');
     return res.status(405).json({ error: 'Use POST.' });
   }
   if (!process.env.ANTHROPIC_API_KEY) {

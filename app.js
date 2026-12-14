@@ -20,6 +20,7 @@ const Q_LIMIT=[['knees','Knees'],['back','Lower back'],['shoulders','Shoulders']
 const WDN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const OptBtn=({on,act,t,d,icon})=>h`<button onClick=${on} aria-pressed=${act} className=${cls('tap w-full text-left rounded-2xl border p-4 mb-2 flex items-center gap-3',act?'border-brand bg-brand/10':'border-line bg-card')}>${icon&&h`<span className=${cls('w-10 h-10 rounded-xl flex items-center justify-center shrink-0',act?'bg-brand text-onb':'bg-well text-mute')}><${Ic} n=${icon} s=${20}/></span>`}<span className="flex-1 min-w-0"><span className="block font-semibold">${t}</span><span className="block text-sm text-mute">${d}</span></span>${act&&h`<span className="text-brand shrink-0"><${Ic} n="check" s=${20} w=${3}/></span>`}</button>`;
 function Onboard({init,onDone,cancel}){const[st,setSt]=useState(init?1:0);const[choice,setChoice]=useState(null);
+  useBack(()=>st>(init?1:0)?setSt(st-1):cancel&&cancel(),st>(init?1:0)||!!cancel);
   const[p,setP]=useState(()=>{const i=init||{};return{goal:'muscle',level:'beginner',equip:'g',days:3,min:60,focus:[],limits:[],bw:75,age:30,sex:'m',...i,kit:i.kit||{g:'gym',d:'db',b:'min'}[i.equip||'g'],wd:i.wd||WD[i.days||3]}});
   const up=o=>setP(q=>({...q,...o})),tog=(k,v)=>setP(q=>({...q,[k]:q[k].includes(v)?q[k].filter(x=>x!==v):[...q[k],v]}));
   const valid=+p.bw>25&&+p.bw<350&&+p.age>=13&&+p.age<=100,N=7;
@@ -37,7 +38,8 @@ function Onboard({init,onDone,cancel}){const[st,setSt]=useState(init?1:0);const[
   else if(st===4)body=h`<${H} t="When can you train?" s="Pick your days. You can move any workout later."/>
     <${Lbl}>Days per week<//><div className="grid grid-cols-5 gap-2 mb-5">${[2,3,4,5,6].map(n=>h`<button key=${n} onClick=${()=>up({days:n,wd:WD[n]})} className=${cls('tap rounded-xl py-3 d text-2xl',p.wd.length===n?'bg-brand text-onb':'bg-card hair text-fg')}>${n}</button>`)}</div>
     <${Lbl}>Training days<//><div className="grid grid-cols-7 gap-1.5 mb-1">${[0,1,2,3,4,5,6].map(i=>(i+WEEK0)%7).map(d=>{const on=p.wd.includes(d);return h`<button key=${d} aria-pressed=${on} onClick=${()=>{const w=on?p.wd.filter(x=>x!==d):[...p.wd,d].sort();if(w.length>=2&&w.length<=6)up({wd:w,days:w.length})}} className=${cls('tap rounded-xl py-2.5 text-xs font-bold',on?'bg-brand/20 text-brand border border-brand/50':'bg-card hair text-mute')}>${WDN[d]}</button>`})}</div><p className="text-xs text-dim mb-5">${p.wd.length} days selected (2 to 6).</p>
-    <${Lbl}>Time per workout<//><div className="grid grid-cols-4 gap-2">${[[30,'30 min'],[45,'45 min'],[60,'60 min'],[75,'75+ min']].map(([v,l])=>h`<button key=${v} onClick=${()=>up({min:v})} className=${cls('tap rounded-xl py-3 font-semibold text-sm',p.min===v?'bg-brand text-onb':'bg-card hair text-fg')}>${l}</button>`)}</div>`;
+    <${Lbl}>Time per workout<//><div className="grid grid-cols-4 gap-2">${[[30,'30 min'],[45,'45 min'],[60,'60 min'],[75,'75+ min']].map(([v,l])=>h`<button key=${v} onClick=${()=>up({min:v})} className=${cls('tap rounded-xl py-3 font-semibold text-sm',p.min===v?'bg-brand text-onb':'bg-card hair text-fg')}>${l}</button>`)}</div>
+    <div className="mt-5"><${Lbl}>Start date<//><${StartPick} v=${p.start||today()} set=${v=>up({start:v})}/></div>`;
   else if(st===5)body=h`<${H} t="Anything to focus on or avoid?" s="Optional. Skip if nothing applies."/>
     <${Lbl}>Muscles to prioritise<//><div className="flex flex-wrap gap-1.5 mb-6">${Q_FOCUS.map(([m,l])=>h`<${Chip} key=${m} act=${p.focus.includes(m)} on=${()=>tog('focus',m)}>${l}<//>`)}</div>
     <${Lbl}>Joints that need care<//><div className="flex flex-wrap gap-1.5 mb-2">${Q_LIMIT.map(([k,l])=>h`<${Chip} key=${k} act=${p.limits.includes(k)} on=${()=>tog('limits',k)}>${l}<//>`)}</div>
@@ -164,9 +166,11 @@ function BarcodeTab({log,manual,note}){const[code,setCode]=useState(''),[st,setS
     <${PickPhoto} c="w-full bg-transparent text-mute text-sm" on=${fromPhoto}><${Ic} n="camera" s=${16}/>Read a barcode from a photo<//>
     <p className="text-[11px] text-dim text-center mt-1">Product data from Open Food Facts, a free community database.</p></div>`}
 function MealTab({log}){const[st,setSt]=useState('idle'),[img,setImg]=useState(null),[it,setIt]=useState([]),[msg,setMsg]=useState('');
+  // Ask the server up front whether meal photos are switched on, so the setup note shows before anyone takes a photo.
+  useEffect(()=>{let live=true;fetch('api/food-photo',{cache:'no-store'}).then(r=>r.status===404?{ready:false}:r.json()).then(j=>{if(live&&j&&j.ready===false)setSt(s=>s==='idle'?'off':s)}).catch(()=>{});return()=>{live=false}},[]);
   const go=async f=>{setSt('busy');setMsg('');try{const{url,data}=await shrink(f);setImg(url);
       const r=await fetch('api/food-photo',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({image:data,lang:LANG})});
-      if(r.status===501||r.status===404){setSt('off');return}const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'');
+      if(r.status===501||r.status===404){setSt('off');return}const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error((j.error||'Could not read the photo.')+' ('+r.status+')');
       setIt((j.items||[]).map((x,i)=>({...x,i,g0:x.grams||1,g:String(Math.round(x.grams||0)),on:true})));setMsg(j.note||'');setSt('done')}
     catch(e){setMsg(e.message||'');setSt('err')}};
   const sc=x=>{const k=(+x.g||0)/(x.g0||1);return{kcal:Math.round(x.kcal*k),p:r1(x.protein*k),c:r1(x.carbs*k),f:r1(x.fat*k)}};
@@ -174,12 +178,12 @@ function MealTab({log}){const[st,setSt]=useState('idle'),[img,setImg]=useState(n
   const pick=h`<${PickPhoto} c="w-full bg-pri text-onb btn-glow" on=${go}><${Ic} n="camera" s=${18}/>${img?'Try another photo':'Take or choose a photo'}<//>`;
   return h`<div>${img?h`<img src=${img} alt="Your meal" className="w-full max-h-56 object-cover rounded-2xl mb-3"/>`:h`<div className="rounded-2xl bg-well p-5 mb-3 text-sm text-mute text-center"><div className="w-12 h-12 rounded-full bg-brand/15 text-brand flex items-center justify-center mx-auto mb-2"><${Ic} n="camera" s=${22}/></div>Snap your plate and Forge estimates each food, its portion and its macros. You can adjust the grams before adding.</div>`}
     ${st==='busy'&&h`<div className="text-center text-sm text-mute py-4" role="status">Reading your plate…</div>`}
-    ${st==='off'&&h`<div className="rounded-xl bg-warn/10 text-warn text-sm p-3 mb-3">Meal photos are not switched on for this app yet. The app owner needs to add an Anthropic API key in Vercel.</div>`}
+    ${st==='off'&&h`<div className="rounded-xl bg-warn/10 text-warn text-sm p-3 mb-3"><div className="font-semibold mb-1">Meal photos are not set up yet</div><div>In Vercel, open the project's Settings, then Environment Variables. Add ANTHROPIC_API_KEY with a key from console.anthropic.com, then redeploy.</div></div>`}
     ${st==='err'&&h`<div className="rounded-xl bg-bad/10 text-bad text-sm p-3 mb-3">${msg||'Could not read the photo. Try again with the whole plate in view.'}</div>`}
     ${st==='done'&&(it.length?h`<div className="fadein">${it.map((x,j)=>h`<div key=${x.i} className="flex items-center gap-2 py-2 border-b border-line"><input type="checkbox" className="w-5 h-5 accent-[rgb(var(--brand))]" aria-label=${'Include '+x.name} checked=${x.on} onChange=${()=>setIt(it.map((y,k)=>k===j?{...y,on:!y.on}:y))}/><div className="flex-1 min-w-0"><div className="text-sm font-semibold truncate">${x.name}</div><div className="text-xs text-mute num">${sc(x).kcal} kcal · P ${sc(x).p} · C ${sc(x).c} · F ${sc(x).f}</div></div><input type="number" inputMode="decimal" className="w-16 bg-well rounded-lg px-2 py-1.5 text-center num" aria-label=${'Grams of '+x.name} value=${x.g} onChange=${e=>setIt(it.map((y,k)=>k===j?{...y,g:e.target.value}:y))}/><span className="text-xs text-mute">g</span></div>`)}
         ${msg&&h`<p className="text-xs text-dim mt-2">${msg}</p>`}<p className="text-xs text-dim mt-1 mb-3">Photo estimates can be off by 20 to 30%, mostly from hidden oil and sauces.</p><${Macros} v=${tot}/>
         <${Btn} c="w-full mb-2" dis=${!on.length} on=${()=>log(on.map(x=>({name:x.name+' · '+x.g+' g',...sc(x)})))}>Add to today<//></div>`:h`<div className="text-sm text-mute text-center py-3">${msg||'No food found in this photo.'}</div>`)}
-    ${st!=='busy'&&pick}</div>`}
+    ${st!=='busy'&&st!=='off'&&pick}</div>`}
 function FoodSheet({setS,close,note}){const[m,setM]=useState('manual'),[a,sA]=useState({name:'',kcal:'',p:'',c:'',f:''}),t=today();
   const est=Math.round(4*(+a.p||0)+4*(+a.c||0)+9*(+a.f||0));
   const log=list=>{const id=Date.now();setS(s=>({...s,nutrition:{...s.nutrition,[t]:[...(s.nutrition[t]||[]),...list.map((x,i)=>({id:id+i,name:x.name,kcal:Math.round(x.kcal),p:+x.p||0,c:+x.c||0,f:+x.f||0}))]}}));note('Added '+list.reduce((q,x)=>q+Math.round(x.kcal),0)+' kcal');close()};
@@ -190,6 +194,18 @@ function FoodSheet({setS,close,note}){const[m,setM]=useState('manual'),[a,sA]=us
     ${m==='manual'&&h`<div><input className=${sm+' mb-3'} aria-label="Food name" placeholder="What did you eat? (optional)" value=${a.name} onChange=${e=>sA({...a,name:e.target.value})}/>
     <div className="grid grid-cols-4 gap-2 mb-1">${[['kcal','kcal'],['p','Protein g'],['c','Carbs g'],['f','Fat g']].map(([k,l])=>h`<label key=${k} className="text-center"><input type="number" inputMode="decimal" className=${inp+' !px-1'} placeholder=${k==='kcal'&&est?String(est):'0'} value=${a[k]} onChange=${e=>sA({...a,[k]:e.target.value})}/><span className="text-[11px] text-mute">${l}</span></label>`)}</div>
     <p className="text-xs text-dim mb-4">Leave calories empty to calculate them from the macros.</p><${Btn} c="w-full mb-2" on=${add}>Add to today<//></div>`}<//>`}
+
+// ───────── Start date and first workout ─────────
+// Choosing a start date lines the rotation up with the week (for example Push, Pull, Legs from Sunday).
+function StartPick({v,set}){const t=today(),nw=nextWeekStart();
+  return h`<div className="flex gap-2 mb-2"><${Chip} act=${v===t} on=${()=>set(t)}>Today<//><${Chip} act=${v===nw} on=${()=>set(nw)}>${'Next '+WDN[WEEK0]}<//></div>
+    <input type="date" className=${sm+' mb-1'} aria-label="Start date" min=${t} value=${v} onChange=${e=>e.target.value&&set(e.target.value<t?t:e.target.value)}/><p className="text-xs text-dim">${fmtDay(v)}</p>`}
+function SchedSheet({S,setS,fresh,close,note}){const t=today(),[st,setSt]=useState(t),[first,setFirst]=useState(0);
+  const save=()=>{setS(s=>{const keep=Object.fromEntries(Object.entries(s.sched).filter(([k])=>k<t));return{...s,sched:{...keep,...mkSched(s.plan.length,s.profile.days,s.profile.wd,st,first)}}});note('Schedule updated');close()};
+  return h`<${Sheet} t="When do you start?" x=${close}><p className="text-sm text-mute mb-4">${fresh?'Pick the day your new plan begins and the workout to start with.':'Your plan runs in order on your training days from this date. Past workouts stay in your history.'}</p>
+    <${Lbl}>Start date<//><div className="mb-5"><${StartPick} v=${st} set=${setSt}/></div>
+    <${Lbl}>First workout<//><div className="flex flex-wrap gap-1.5 mb-5">${S.plan.map((d,i)=>h`<${Chip} key=${i} act=${first===i} on=${()=>setFirst(i)}>${d.name}<//>`)}</div>
+    <${Btn} c="w-full mb-2" on=${save}>Save schedule<//><//>`}
 
 // ───────── Calendar day sheet ─────────
 function DaySheet({S,setS,date:k,start,close,openCardio,ask}){const[pd,setPd]=useState(0),[mv,setMv]=useState(k);
@@ -417,7 +433,7 @@ function Settings({S,setS,note,rebuild,back,cat,retry,ask,sheet:setSheet}){const
     <div className="text-sm text-mute mb-3">${GOALN[pr.goal]||'Build muscle'} · ${pr.level==='new'?'new to lifting':pr.level} · ${pr.days} days${pr.min?' · ~'+pr.min+' min':''} · ${{g:'full gym',d:'dumbbells',b:'bodyweight'}[pr.equip]}${pr.focus&&pr.focus.length?' · focus: '+pr.focus.map(m=>MU[m]).join(', '):''}${pr.limits&&pr.limits.length?' · go easy on: '+pr.limits.join(', '):''}</div>
 <//>
   <${Card} c="mb-3"><div className="font-bold mb-3">Workout plan</div><div className="text-sm text-mute mb-3">Current: <span className="text-fg font-semibold">${(PROGRAMS.find(q=>q.id===S.programId)||{}).n||'Personalised plan'}</span> · ${S.plan.length} workouts</div>
-    <${Btn} c="w-full mb-2" on=${()=>setSheet({k:'allprogs'})}>Browse all ${PROGRAMS.length} programs<//><${Btn} v="s" c="w-full" on=${rebuild}>Change goals and rebuild my plan<//><//>
+    <${Btn} c="w-full mb-2" on=${()=>setSheet({k:'allprogs'})}>Browse all ${PROGRAMS.length} programs<//><${Btn} v="s" c="w-full mb-2" on=${()=>setSheet({k:'sched'})}><${Ic} n="cal" s=${18}/>Start date and first workout<//><${Btn} v="s" c="w-full" on=${rebuild}>Change goals and rebuild my plan<//><//>
   <${Card} c="mb-3"><div className="font-bold mb-3">Training</div>
     <${Lbl}>Training blocks<//><${Seg} v=${S.block?S.block.len:0} set=${n=>setS(s=>({...s,block:n?{start:(s.block&&s.block.start)||dk(mon(new Date())),len:n,auto:s.block?s.block.auto:true}:null}))} o=${[[0,'Off'],[4,'4 weeks'],[5,'5 weeks'],[6,'6 weeks']]}/>
     ${S.block&&h`<${Toggle} on=${S.block.auto!==false} set=${v=>setS(s=>({...s,block:{...s.block,auto:v}}))} t="Easy week at the end of each block" d="Half the sets, about 10% lighter."/>`}
@@ -431,7 +447,7 @@ function Settings({S,setS,note,rebuild,back,cat,retry,ask,sheet:setSheet}){const
     <${Btn} c="w-full mb-2" dis=${busy} on=${exp}>${busy?'Working…':'Export backup (JSON)'}<//><label className=${cls('tap block text-center rounded-xl px-4 py-3 font-semibold bg-well cursor-pointer',busy&&'opacity-40 pointer-events-none')}>Import backup<input type="file" accept="application/json,.json" className="hidden" onChange=${imp}/></label><//>
   <${Card} c="mb-3"><div className="font-bold mb-1">Exercise catalog</div><p className="text-sm text-mute mb-3">${cat.st==='ok'?cat.n+' exercises from the public-domain free-exercise-db are saved on this device.':cat.st==='loading'?'Downloading…':'Not downloaded yet.'}</p><${Btn} v="s" c="w-full" dis=${cat.st==='loading'} on=${()=>retry(true)}>${cat.st==='ok'?'Refresh catalog':'Download catalog'}<//><//>
   <${Btn} v="d" c="w-full mb-6" on=${wipe}>Delete all data<//>
-  <p className="text-xs text-dim text-center">Forge v4.3</p></div>`}
+  <p className="text-xs text-dim text-center">Forge v4.4</p></div>`}
 
 // ───────── Plate calculator ─────────
 const PLC={25:'#EF4444',20:'#3B82F6',15:'#F5B83D',10:'#22C55E',5:'#F2F2F4',2.5:'#9CA3AF',1.25:'#6B7280'};
@@ -465,9 +481,12 @@ const ExCard=React.memo(function ExCard({e,ei,pv,tip,gp,gn,hasNext,act}){const x
 
 // ───────── App shell ─────────
 function App({init}){
-  const[S,setS]=useState(()=>({...fresh,...(init||{})})),[tab,setTab]=useState('home'),[rest,setRest]=useState({end:0,total:0}),[toast,setToast]=useState(''),[redo,setRedo]=useState(false),[sheet,setSheet]=useState(null),[scope,setScope]=useState('day'),[cat,setCat]=useState({st:'loading',n:0}),[,bump]=useState(0);
+  const[S,setS]=useState(()=>({...fresh,...(init||{})})),[tab,setTab0]=useState('home'),[rest,setRest]=useState({end:0,total:0}),[toast,setToast]=useState(''),[redo,setRedo]=useState(false),[sheet,setSheet]=useState(null),[scope,setScope]=useState('day'),[cat,setCat]=useState({st:'loading',n:0}),[,bump]=useState(0);
   WEEK0=S.profile&&S.profile.week===1?1:0;
-  const tRef=useRef();const note=m=>{setToast(m);clearTimeout(tRef.current);tRef.current=setTimeout(()=>setToast(''),3200)};
+  // Screens visited, so the phone's back button returns to the previous one.
+  const tabs=useRef(['home']);const setTab=t=>{const a=tabs.current;if(a[a.length-1]===t)return;tabs.current=t==='home'?['home']:[...a,t].slice(-12);setTab0(t)};
+  useBack(()=>{const a=tabs.current;tabs.current=a.length>1?a.slice(0,-1):['home'];setTab0(tabs.current[tabs.current.length-1])},tab!=='home'&&!redo&&!!S.profile);
+  const tRef=useRef();const note=m=>{setToast(m);clearTimeout(tRef.current);tRef.current=setTimeout(()=>setToast(''),3200)};window.forgeNote=note;
   useEffect(()=>{const t=setTimeout(()=>saveState(S),250);return()=>clearTimeout(t)},[S]);
   useEffect(()=>{const f=()=>document.visibilityState==='hidden'&&saveState(S);document.addEventListener('visibilitychange',f);return()=>document.removeEventListener('visibilitychange',f)},[S]);
   const retry=async force=>{setCat({st:'loading',n:0});const r=await loadCatalog(force===true);setCat(r.ok?{st:'ok',n:r.n}:{st:'fail',n:0});bump(x=>x+1)};
@@ -484,7 +503,7 @@ function App({init}){
   const setRestT=useMemo(()=>(end,total)=>setRest(r=>end?{end,total:total||r.total}:{end:0,total:0}),[]);
   const lastOf=useMemo(()=>{const c={};return id=>c[id]||(c[id]=lastSets(S.sessions,id))},[S.sessions]);
   if(!S.profile||redo)return h`<${Onboard} init=${S.profile} cancel=${S.profile?()=>setRedo(false):null} onDone=${(p,ch)=>{const pg=ch&&ch!=='custom'&&PROGRAMS.find(q=>q.id===ch);const pl=pg?safePlan(progPlan(pg),p):gen(p);const days=pg?pg.days:p.days,wd=pg&&pg.days!==p.wd.length?null:p.wd;
-    setS(s=>({...s,profile:{...s.profile,...p,days,wd},plan:pl,sched:mkSched(pl.length,days,wd),active:null,programId:pg?pg.id:null,block:{start:dk(mon(new Date())),len:p.level==='new'||p.level==='beginner'?6:5,auto:true},deloadWk:null}));setRedo(false);setTab('home');note(pg?pg.n+' is ready':'Your personalised plan is ready')}}/>`;
+    setS(s=>({...s,profile:(({start,...q})=>({...s.profile,...q,days,wd}))(p),plan:pl,sched:mkSched(pl.length,days,wd,p.start&&p.start>today()?p.start:null),active:null,programId:pg?pg.id:null,block:{start:dk(mon(p.start&&p.start>today()?p.start+'T12:00:00':new Date())),len:p.level==='new'||p.level==='beginner'?6:5,auto:true},deloadWk:null}));setRedo(false);setTab('home');note(pg?pg.n+' is ready':'Your personalised plan is ready')}}/>`;
   const bw=S.profile.bw,A=S.active,td=today();
   const begin=(d,di,date,ready)=>{setS(s=>{const bi=blockInfo(s),dl=!!(bi&&bi.deload);return{...s,ready:ready!=null?{...(s.ready||{}),[date||td]:ready}:s.ready,active:{di,name:d.name,t:Date.now(),date:date||td,ready,deload:dl,ex:d.ex.map(e=>mkEx(s,e,ready,dl))}}});setSheet(null);setTab('home');window.scrollTo(0,0)};
   const start=(di,date)=>{if(S.active)return note('Finish or discard your current workout first');const d=S.plan[di];if(!d||!d.ex.length)return note('Add exercises to this workout first');if(date&&date!==td)return begin(d,di,date,null);setSheet({k:'ready',go:r=>begin(d,di,td,r)})};
@@ -543,8 +562,9 @@ function App({init}){
     ${sh&&sh.k==='sum'&&h`<${Summary} sum=${sh.sum} close=${close} note=${note}/>`}
     ${sh&&sh.k==='academy'&&h`<${AcademyList} S=${S} open=${id=>setSheet({k:'lesson',id})} close=${close}/>`}
     ${sh&&sh.k==='lesson'&&h`<${LessonSheet} S=${S} setS=${setS} id=${sh.id} close=${close}/>`}
+    ${sh&&sh.k==='sched'&&h`<${SchedSheet} S=${S} setS=${setS} fresh=${sh.fresh} close=${close} note=${note}/>`}
     ${sh&&sh.k==='recap'&&h`<${RecapSheet} S=${S} close=${close} note=${note}/>`}
-    ${sh&&sh.k==='prog'&&h`<${ProgramSheet} S=${S} pg=${PROGRAMS.find(p=>p.id===sh.id)} close=${close} apply=${async()=>{const pg=PROGRAMS.find(p=>p.id===sh.id);if(!await ask('This replaces your current workouts and upcoming schedule with "'+pg.n+'". Your history is kept.',{yes:'Use program',title:'Switch program?'}))return;const pl=safePlan(progPlan(pg),S.profile);setS(s=>{const wd=s.profile.wd&&s.profile.wd.length===pg.days?s.profile.wd:null;return{...s,plan:pl,sched:mkSched(pl.length,pg.days,wd),programId:pg.id,profile:{...s.profile,days:pg.days,wd}}});close();note(pg.n+' is now your plan')}}/>`}
+    ${sh&&sh.k==='prog'&&h`<${ProgramSheet} S=${S} pg=${PROGRAMS.find(p=>p.id===sh.id)} close=${close} apply=${async()=>{const pg=PROGRAMS.find(p=>p.id===sh.id);if(!await ask('This replaces your current workouts and upcoming schedule with "'+pg.n+'". Your history is kept.',{yes:'Use program',title:'Switch program?'}))return;const pl=safePlan(progPlan(pg),S.profile);setS(s=>{const wd=s.profile.wd&&s.profile.wd.length===pg.days?s.profile.wd:null;return{...s,plan:pl,sched:mkSched(pl.length,pg.days,wd),programId:pg.id,profile:{...s.profile,days:pg.days,wd}}});setSheet({k:'sched',fresh:1});note(pg.n+' is now your plan')}}/>`}
     <${AskHost}/>
     ${toast&&h`<div className="pop fixed left-4 right-4 z-[70] max-w-md mx-auto bg-fg text-onb rounded-2xl px-4 py-3 font-semibold shadow-2xl" style=${{top:'calc(12px + env(safe-area-inset-top))'}} role="status">${toast}</div>`}
     ${rest.end>0&&h`<${Rest} end=${rest.end} total=${rest.total} set=${setRestT}/>`}
@@ -555,7 +575,7 @@ function App({init}){
 (async()=>{let s=null;try{s=await loadState()}catch(e){console.warn(e)}
   if(localStorage.getItem('overload:wiped')){localStorage.removeItem('overload:wiped');s=null}
   ((s&&s.custom)||[]).forEach(regCustom);
-  const root=document.getElementById('root');startTranslator(document.body);
+  const root=document.getElementById('root');startTranslator(document.body);initBack();
   ReactDOM.createRoot(root).render(h`<${App} init=${s}/>`)})();
 // When an update takes over right after opening, reload once so the new version shows immediately.
 if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller,t0=Date.now();let done=false;

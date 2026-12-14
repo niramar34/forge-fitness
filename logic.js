@@ -109,9 +109,12 @@ const dk=d=>{d=new Date(d);return d.getFullYear()+'-'+String(d.getMonth()+1).pad
 // First day of the week: 0 = Sunday (default), 1 = Monday. Set from the profile on every render.
 let WEEK0=0;
 const mon=d=>{d=new Date(d);d.setHours(12,0,0,0);d.setDate(d.getDate()-((d.getDay()-WEEK0+7)%7));return d};
+// The first day of next week (Sunday or Monday, as set), as a date key.
+const nextWeekStart=(now=new Date())=>{const d=mon(now);d.setDate(d.getDate()+7);return dk(d)};
 const DOW=(i)=>(LANG==='he'?'אבגדהוש':'SMTWTFS')[(i+WEEK0)%7];
 const WD={2:[1,4],3:[1,3,5],4:[1,2,4,5],5:[1,2,3,5,6],6:[1,2,3,4,5,6]};
-function mkSched(n,days,wd){const W=Array.isArray(wd)&&wd.length?wd:(WD[days]||WD[3]);const s={},d=new Date();d.setHours(12,0,0,0);let i=0;for(let k=0;k<182;k++){if(W.includes(d.getDay()))s[dk(d)]={d:i++%n};d.setDate(d.getDate()+1)}return s}
+// Schedule the plan's workouts in order on the chosen weekdays, from `start` (a YYYY-MM-DD key, default today), beginning with workout `first`.
+function mkSched(n,days,wd,start,first=0){const W=Array.isArray(wd)&&wd.length?wd:(WD[days]||WD[3]);const s={},d=start?new Date(start+'T12:00:00'):new Date();d.setHours(12,0,0,0);let i=first||0;for(let k=0;k<182;k++){if(W.includes(d.getDay()))s[dk(d)]={d:i++%n};d.setDate(d.getDate()+1)}return s}
 // Approximate weekly working-set landmarks [MEV, MAV low, MAV high]; secondary muscles count half a set.
 const LM={ch:[8,12,20],ba:[8,14,22],sh:[6,12,20],bi:[6,10,18],tr:[4,8,16],qu:[6,10,18],ha:[4,8,14],gl:[0,4,12],ca:[6,10,16],co:[0,6,14]};
 function setVol(sets){const v={};Object.keys(MU).forEach(m=>v[m]=0);sets.forEach(t=>{if(t.wu)return;const x=X(t.ex);v[x.m]+=1;x.s&&x.s.split(',').forEach(m=>{if(m in v)v[m]+=.5})});return v}
