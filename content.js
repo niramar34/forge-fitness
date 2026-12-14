@@ -177,3 +177,50 @@ const PMETA={ppl6:['muscle',['intermediate','advanced'],75,'Hypertrophy'],ul4:['
  lp5:['strength',['new','beginner'],50,'Strength'],pl4:['strength',['intermediate','advanced'],80,'Powerlifting'],str3:['strength',['intermediate','advanced'],65,'Powerlifting'],mast3:['general,strength',['beginner','intermediate','advanced'],55,'Masters 40+'],new2:['general,muscle,fat',['new','beginner'],40,'Starter'],home3:['general,fat',['new','beginner'],30,'Bodyweight'],hiit3:['fat,athletic,general',['new','beginner','intermediate','advanced'],30,'Conditioning'],kb3:['fat,athletic,general',['beginner','intermediate'],40,'Conditioning'],ppl3:['muscle',['beginner','intermediate'],60,'Hypertrophy'],ulh4:['muscle',['intermediate','advanced'],65,'Hypertrophy'],fbh3:['muscle',['intermediate','advanced'],65,'Full body'],split5:['muscle',['intermediate','advanced'],70,'Bodybuilding'],arms4:['muscle',['intermediate','advanced'],60,'Specialization'],ath4:['athletic,strength',['intermediate','advanced'],60,'Athletic'],db3:['muscle,general,fat',['new','beginner'],45,'Home'],glh3:['muscle,general',['beginner','intermediate'],45,'Glutes'],cal4:['strength,athletic,muscle',['intermediate','advanced'],50,'Calisthenics'],exp4:['general,muscle,fat',['beginner','intermediate','advanced'],30,'Express'],lean3:['fat,general',['beginner','intermediate'],45,'Fat loss']};
 PROGRAMS.forEach(p=>{const m=PMETA[p.id]||['general',['beginner','intermediate','advanced'],60,'Program'];p.g=m[0].split(',');p.lv=m[1];p.min=m[2];p.tag=m[3];if(!p.pr)p.pr='Double progression: when every set reaches the top of the rep range, add the smallest weight step and start again at the bottom.';
   p.w=p.w.map(([n,l])=>[n,l.filter(e=>e[1]>0)])});
+
+// ───────── Meal and snack ideas (rule-based suggestions, all offline) ─────────
+// [name, portion, kcal, protein g, carbs g, fat g, kind, tags, meals]
+// kind: m = meat, d = dairy, p = parve (neither, for kosher). Fish and eggs are parve.
+// tags: v vegetarian, g vegan, f fish, e eggs, w gluten, l lactose, n nuts. meals: b breakfast, l lunch, d dinner, s snack.
+// Values are typical averages for the portion shown, rounded.
+const IDEAS=[
+ ['Greek yogurt with berries and honey','200 g yogurt 0%, a handful of berries, 1 tsp honey',190,21,25,1,'d','vl','bs'],
+ ['Cottage cheese on whole-wheat bread','125 g cottage 5%, 2 slices bread, cucumber',285,20,29,8,'d','vwl','bsd'],
+ ['Israeli breakfast plate','2 eggs, 100 g cottage 5%, chopped salad, 1 slice bread',353,27,24,16,'d','vewl','bd'],
+ ['Labneh and egg toast','2 slices bread, 50 g labneh, 1 egg, za\'atar',300,16,28,12,'d','vewl','b'],
+ ['Oatmeal with milk and banana','50 g oats, 200 ml milk 1%, 1 banana',363,14,66,6,'d','vwl','b'],
+ ['Granola with Greek yogurt','150 g yogurt 0%, 40 g granola',270,19,32,7,'d','vwnl','bs'],
+ ['High-protein yogurt','1 cup (200 g)',140,20,12,1,'d','vl','bs'],
+ ['Cottage cheese with fruit','200 g cottage 5%, 1 cup fruit',246,22,15,10,'d','vl','bs'],
+ ['Rice cakes with cottage and tomato','3 rice cakes, 100 g cottage 5%',215,13,23,5,'d','vl','s'],
+ ['Protein shake with water','1 scoop whey (30 g)',120,24,3,2,'d','vl','bs'],
+ ['Protein shake with milk and banana','1 scoop whey, 250 ml milk 1%, 1 banana',314,33,38,4,'d','vl','bs'],
+ ['Pasta with tomato sauce and parmesan','80 g dry pasta, tomato sauce, 20 g parmesan',405,17,66,7,'d','vwl','ld'],
+ ['Oatmeal with soy milk and berries','50 g oats, 250 ml soy milk, a handful of berries',325,14,46,8,'p','vgw','b'],
+ ['Tofu scramble on toast','150 g firm tofu, 1 tsp oil, 1 slice bread',330,26,17,18,'p','vgw','bl'],
+ ['Shakshuka with bread','2 eggs in tomato sauce, 1 slice bread',320,16,24,17,'p','vew','bld'],
+ ['Vegetable omelette','3 eggs, vegetables, 1 tsp oil',300,19,8,20,'p','ve','bld'],
+ ['Hard-boiled eggs','2 eggs',140,12,1,10,'p','ve','s'],
+ ['Hummus with pita and vegetables','80 g hummus, ½ pita, vegetables',370,12,42,18,'p','vgw','ls'],
+ ['Sabich-style pita','1 pita, 1 egg, eggplant, hummus or tahini',550,17,58,28,'p','vew','l'],
+ ['Lentil soup with bread','2 cups lentil soup, 1 slice bread',355,21,57,5,'p','vgw','ld'],
+ ['Tofu stir-fry with rice','150 g firm tofu, vegetables, 150 g cooked rice',460,28,55,14,'p','vg','ld'],
+ ['Chickpea and quinoa salad','150 g cooked quinoa, 100 g chickpeas, vegetables, 1 tbsp olive oil',464,16,64,19,'p','vg','ld'],
+ ['Black bean and rice bowl','150 g rice, 150 g black beans, salsa, ¼ avocado',513,17,90,9,'p','vg','ld'],
+ ['Edamame','150 g shelled, cooked',180,18,13,8,'p','vg','s'],
+ ['Banana with peanut butter','1 banana, 1 tbsp peanut butter',184,5,26,8,'p','vgn','s'],
+ ['Apple with almonds','1 apple, 20 g almonds',194,4,25,10,'p','vgn','s'],
+ ['Dates with walnuts','3 medjool dates, 15 g walnuts',298,3,56,10,'p','vgn','s'],
+ ['Tuna salad sandwich','1 can tuna in water, 1 tbsp light mayo, 2 slices bread',305,33,26,7,'p','fw','ls'],
+ ['Tuna with rice cakes','1 can tuna in water, 2 rice cakes',195,28,15,1,'p','f','s'],
+ ['Pasta with tuna and tomato sauce','80 g dry pasta, 1 can tuna, tomato sauce',445,38,65,3,'p','fw','ld'],
+ ['Salmon with potatoes and vegetables','150 g salmon, 200 g potatoes, vegetables',515,40,43,19,'p','f','ld'],
+ ['Chicken breast with rice and salad','150 g chicken breast, 150 g cooked rice, salad',503,50,47,10,'m','','ld'],
+ ['Chicken and hummus pita','100 g grilled chicken, ½ pita, 40 g hummus, salad',415,38,31,13,'m','w','ld'],
+ ['Pargit (chicken thigh) with bulgur','150 g grilled chicken thigh, 150 g cooked bulgur, salad',440,43,31,14,'m','w','ld'],
+ ['Baked schnitzel with sweet potato','150 g oven schnitzel, 200 g sweet potato',500,41,55,12,'m','w','ld'],
+ ['Turkey breast sandwich','80 g turkey breast slices, 2 slices bread, vegetables',250,22,30,3,'m','w','bls'],
+ ['Beef stir-fry with rice','150 g lean beef, vegetables, 150 g cooked rice',545,45,52,16,'m','','ld'],
+ ['Beef patty with potatoes and salad','150 g lean beef patty, 200 g potatoes, salad',515,42,41,19,'m','','ld'],
+ ['Turkey meatballs with couscous','150 g turkey meatballs in tomato sauce, 150 g cooked couscous',470,36,48,13,'m','w','ld']
+].map(([n,q,kcal,p,c,f,k,t,s])=>({n,q,kcal,p,c,f,k,t,s}));

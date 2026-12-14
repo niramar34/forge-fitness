@@ -174,12 +174,27 @@ const r25=w=>Math.round(w/2.5)*2.5;
 function nextTarget(last,e,x,ready,g){const L=(last||[]).filter(t=>!t.wu);if(!L.length)return null;const rep=e.rep||[8,12],low=ready!=null&&ready<40;
   if(x.mode==='time'){const sec=Math.max(...L.map(t=>+t.sec||0));const up=L.every(t=>(+t.sec||0)>=rep[1]);return{sec:low?sec:up?sec+5:sec,why:low?'Low readiness: hold what you did last time.':up?'You held the top of the range on every set. Add 5 seconds.':'Match last time and try to add a few seconds.'}}
   const w=Math.max(...L.map(t=>+t.w||0)),minR=Math.min(...L.map(t=>+t.r||0)),allTop=L.every(t=>(+t.r||0)>=rep[1]);
+  // Reps in reserve (RIR) logged last time: 3+ on every set means it was easy; 0 or a failure set means it was a grind.
+  const rr=L.filter(t=>t.rir!=null&&t.rir!=='').map(t=>+t.rir),easy=rr.length===L.length&&Math.min(...rr)>=3,fail=L.some(t=>t.ty==='fail')||(rr.length>0&&Math.min(...rr)===0);
   let o;if(x.mode==='bw'&&!w)o=allTop?{w:0,r:rep[1]+1,why:'You hit '+rep[1]+' reps on every set. Go for '+(rep[1]+1)+', or add a little weight.'}:{w:0,r:Math.min(rep[1],minR+1),why:'Same as last time, plus one rep per set.'};
+  else if(allTop&&easy){const nw=g?nextUp(w,x,g,incOf(x)*2):w+incOf(x)*2,inc=Math.round((nw-w)*100)/100;o={w:nw,r:rep[0],why:'Every set reached '+rep[1]+' reps with 3 or more in reserve. Add '+inc+' kg.'}}
   else if(allTop){const nw=g?nextUp(w,x,g,incOf(x)):w+incOf(x),inc=Math.round((nw-w)*100)/100;o={w:nw,r:rep[0],why:'You hit '+rep[1]+' reps on every set last time. Add '+inc+' kg.'}}
+  else if(fail&&minR>=rep[0]-1)o={w,r:Math.max(rep[0],minR),why:'You went to failure last time. Match those reps with 1 to 2 in reserve before adding more.'};
   else if(minR<rep[0]-1)o={w,r:rep[0],why:'Stay at '+w+' kg until every set reaches '+rep[0]+' reps.'};
   else o={w,r:Math.min(rep[1],Math.max(rep[0],minR+1)),why:'Same weight. Aim for '+Math.min(rep[1],Math.max(rep[0],minR+1))+' reps on each set.'};
   if(low&&o.w>0){o.w=Math.max(0,g?snapW(o.w*.9,x,g,'down'):r25(o.w*.9));o.why='Low readiness today: 10% lighter and one set fewer. Quality over load.'}
   return o}
+// A personal-record (PR) attempt for the last working set, when today looks like a good day for one
+// and today's target alone would not beat the best (then one or two more reps at the same weight would).
+// Good day: readiness check-in of 70+, or no check-in and 2+ reps in reserve on every set last time. Never on an easy week.
+// Returns {w,r,best,next,ready} where w × r beats the best estimated 1-rep max by at least 0.5%, or null.
+const isBest=(tg,x,best)=>!!(tg&&tg.w>0&&x.mode==='wr'&&best>0&&e1(tg.w,tg.r||8)>=best*1.005);
+function prChance(last,tg,x,best,ready,deload){const L=(last||[]).filter(t=>!t.wu);if(deload||!tg||!(tg.w>0)||x.mode!=='wr'||!(best>0)||!L.length)return null;
+  const rr=L.filter(t=>t.rir!=null&&t.rir!=='').map(t=>+t.rir),slack=rr.length===L.length&&Math.min(...rr)>=2;
+  if(ready!=null?ready<70:!slack)return null;const goal=best*1.005,r0=tg.r||8;
+  if(e1(tg.w,r0)>=goal)return null; // the target itself is already a new best
+  const r=Math.floor(30*(goal/tg.w-1))+1;if(r>r0&&r<=r0+2)return{w:tg.w,r,best:Math.round(best),next:Math.round(e1(tg.w,r)),ready};
+  return null}
 // ───────── Equipment types and the user's gym ─────────
 // Finer equipment than Gym / Dumbbell / Bodyweight, so a quick swap can avoid a busy or missing station.
 const EQ_BB=new Set(['Barbell Bench Press','Incline Barbell Press','Barbell Row','T-Bar Row','Overhead Press','Barbell Curl','Close-Grip Bench Press','Skull Crusher','Back Squat','Front Squat','Romanian Deadlift','Deadlift','Barbell Hip Thrust','Sumo Deadlift','Trap Bar Deadlift','Good Morning']);
@@ -248,6 +263,54 @@ function recap(S,y,m){const P={bw:S.profile.bw,age:S.profile.age||30,sex:S.profi
   const days=new Set(ss.map(s=>dk(s.date))).size,mins=ss.reduce((x,s)=>x+(s.dur||0),0),prs=work.filter(t=>t.pr).length,cardio=(S.cardio||[]).filter(c=>{const d=new Date(c.day+'T12:00:00');return d>=a&&d<b});
   return{y,m,n:ss.length,days,vol,sets:work.length,mins,prs,top,mv,gains,cardio:cardio.length,cardioMin:cardio.reduce((x,c)=>x+c.min,0)}}
 
+// ───────── Meal and snack ideas for what is left today ─────────
+// Food preferences: profile.food = {kosher, wait (hours between meat and dairy), eat: any|pesc|veg|vegan, no: [w gluten, l lactose, n nuts, e eggs, f fish]}
+const FOOD0={kosher:false,wait:6,eat:'any',no:[]};
+const foodOf=p=>({...FOOD0,...((p&&p.food)||{})});
+// Meat or dairy from a food's name (for foods logged without a kind), in English or Hebrew.
+const MEAT_RX=/chicken|beef|\bmeat|turkey|schnitzel|burger|steak|kebab|shawarma|pargit|lamb|veal|salami|pastrami|hot ?dog|sausage|meatball|liver|עוף|בשר|הודו|שניצל|המבורגר|סטייק|קבב|שווארמה|פרגית|כבש|עגל|סלמי|פסטרמה|נקניק|קציצ|כבד/i;
+const DAIRY_RX=/(?<!(?:soy|almond|oat|coconut|rice) )milk|yog(?:h)?urt|cheese|cottage|labneh|whey|cream|(?<!peanut |almond |nut )butter|parmesan|חלב|יוגורט|גבינ|קוטג|לבנה|שמנת|חמאה|מעדן|פרמזן/i;
+const kindOf=e=>e.k||(MEAT_RX.test(e.name||e.n||'')&&!/vegan|plant|טבעוני|צמחי/i.test(e.name||e.n||'')?'m':DAIRY_RX.test(e.name||e.n||'')?'d':'p');
+// Hours since the last meat food logged today (entry ids are the time they were logged), or null.
+function meatAgo(list,now=Date.now()){let t=0;(list||[]).forEach(e=>{if(kindOf(e)==='m'&&+e.id>t&&+e.id<=now)t=+e.id});return t?(now-t)/36e5:null}
+const okIdea=(x,F)=>{const t=x.t||'';if(F.eat==='vegan'&&!t.includes('g'))return false;if(F.eat==='veg'&&!/[vg]/.test(t))return false;if(F.eat==='pesc'&&x.k==='m')return false;
+  return!(F.no||[]).some(a=>t.includes(a))};
+const SLOT_CAP={b:700,l:900,d:900,s:400};
+// Rank ideas for the remaining macros. rem = {kcal,p,c,f} left today. Returns [{...idea, m (portion multiplier), kcal,p,c,f scaled}].
+// Low on calories but short on protein: only lean, high-protein ideas. Kosher: no dairy until the meat wait has passed.
+function mealIdeas(list,rem,slot,F,o={}){F={...FOOD0,...(F||{})};const lean=rem.kcal<150&&rem.p>=15,cap=lean?260:Math.min(rem.kcal+40,SLOT_CAP[slot]||900);if(!lean&&rem.kcal<120)return[];
+  const noDairy=F.kosher&&o.meatH!=null&&o.meatH<(+F.wait||6),remP=Math.max(0,rem.p),hiP=rem.kcal>0&&remP*4/rem.kcal>.35;
+  const out=[];list.forEach(x=>{if(!x.own&&!okIdea(x,F))return;if(noDairy&&kindOf(x)==='d')return;if(lean&&x.p*4/x.kcal<.45)return;
+    const k=[1.5,1.25,1,.75,.5].find(v=>x.kcal*v<=cap&&(v<=1||!x.own));if(!k)return;const q={kcal:Math.round(x.kcal*k),p:Math.round(x.p*k),c:Math.round(x.c*k),f:Math.round(x.f*k)};
+    const pf=remP>10?Math.min(q.p,remP)/remP:.3,fill=Math.min(1,q.kcal/cap),over=Math.max(0,q.c-Math.max(0,rem.c))/60+Math.max(0,q.f-Math.max(0,rem.f))/25;
+    const sc=1.6*pf+.8*fill+((x.s||'').includes(slot)?.6:0)-over+(hiP?q.p*4/q.kcal:0)+(x.own?.3:0)+(k===1?.1:0);out.push({...x,m:k,...q,sc})});
+  return out.sort((a,b)=>b.sc-a.sc).slice(0,o.n||3)}
+
+// ───────── Weekly check-in (last full week) ─────────
+function weekCheck(S,now=new Date()){const b=mon(now),a=new Date(b);a.setDate(a.getDate()-7);const pa=new Date(a);pa.setDate(pa.getDate()-7);const A=dk(a),B=dk(b),PA=dk(pa),inW=k=>k>=A&&k<B;
+  const p=S.profile||{},ss=S.sessions.filter(s=>inW(dk(s.date))),work=ss.flatMap(s=>s.sets.filter(t=>!t.wu)),done=new Set(ss.map(s=>dk(s.date))).size;
+  const planned=Object.keys(S.sched||{}).filter(inW).length,prs=work.filter(t=>t.pr).length;
+  const rd=Object.entries(S.ready||{}).filter(([k])=>inW(k)).map(([,v])=>v),ready=rd.length?Math.round(rd.reduce((x,y)=>x+y,0)/rd.length):null;
+  const avgW=f=>{const w=(S.weights||[]).filter(q=>q.kg&&f(q.day));return w.length?w.reduce((x,q)=>x+q.kg,0)/w.length:null},wNow=avgW(inW),wBefore=avgW(k=>k>=PA&&k<A);
+  const dw=wNow!=null&&wBefore!=null?Math.round((wNow-wBefore)*10)/10:null,nWi=(S.weights||[]).filter(q=>q.kg&&inW(q.day)).length;
+  const tg=nutT(p),days=Object.keys(S.nutrition||{}).filter(k=>inW(k)&&(S.nutrition[k]||[]).length),tot=days.map(k=>sumDay(S.nutrition[k]));
+  const kcal=tot.length?Math.round(tot.reduce((x,t)=>x+t.kcal,0)/tot.length):null,pHit=tot.filter(t=>t.p>=tg.p*.9).length;
+  const hl=(S.habits&&S.habits.list)||[],hd=hl.length?Math.round(100*Object.entries((S.habits&&S.habits.log)||{}).filter(([k])=>inW(k)).reduce((x,[,l])=>x+l.filter(id=>hl.some(q=>q.id===id)).length,0)/(hl.length*7)):null;
+  const any=ss.length>0||tot.length>0||nWi>0||rd.length>0;
+  // Up to 4 tips, most useful first.
+  const tips=[],d=p.diet||'maint',exp=Math.round(rateOf(p)/100*(+p.bw||70)*10)/10,sm=p.adapt!==false;
+  if(planned>0)tips.push(done>=planned?'All '+planned+' planned workouts done. Great consistency.':'You trained '+done+' of '+planned+' planned days. If that is too many, pick fewer days in your Profile, or do a 30-minute Quick workout on busy days.');
+  if(prs>0)tips.push(prs===1?'A new personal record last week. Nice work.':prs+' new personal records last week. Nice work.');
+  if(ready!=null&&rd.length>=2&&ready<50)tips.push('Readiness averaged '+ready+'. Put sleep first this week, and take an easy week if it stays low.');
+  if((d==='cut'||d==='bulk')&&dw!=null){const a2=Math.abs(dw);
+    if(d==='cut')tips.push(dw>-.1?(sm?'Your weight did not drop this week. One week can be water. If it holds, Smart adjust lowers your target.':'Your weight did not drop this week. One week can be water. If it holds for another week, eat about 150 kcal less a day.')
+      :dw<-exp*1.6&&a2>=.5?'You lost '+a2+' kg, faster than your plan of '+exp+' kg a week. Eat a little more to protect your strength.':'You lost '+a2+' kg. Right on pace.');
+    else tips.push(dw<.05?'Your weight did not go up this week. Add about 150 kcal a day, for example a banana with peanut butter.':dw>exp*1.8&&dw>=.4?'You gained '+dw+' kg, faster than planned. Trim about 150 kcal a day to keep the gain lean.':'You gained '+dw+' kg. Right on pace.')}
+  else if((d==='cut'||d==='bulk')&&nWi<2)tips.push('Weigh in at least twice a week, in the morning, to see your trend.');
+  if(tot.length>=3&&pHit<tot.length-1)tips.push('Protein reached your target on '+pHit+' of '+tot.length+' logged days. A protein snack such as Greek yogurt, cottage cheese or tuna closes the gap.');
+  else if(tot.length<3)tips.push(tot.length?'You logged food on '+tot.length+(tot.length===1?' day':' days')+'. Log at least 4 days a week so your calorie target can learn from you.':'Log your food on at least 4 days a week so your calorie target can learn from you.');
+  return{from:A,to:B,key:B,any,done,planned,sets:work.length,prs,ready,dw,nWi,kcal,tk:tg.kcal,logged:tot.length,pHit,habits:hd,tips:tips.slice(0,4)}}
+
 // ───────── Storage: IndexedDB (overload_db) with in-memory fallback ─────────
 const DB=(()=>{let db=null;const mem={kv:{},photos:{}};
   const open=()=>new Promise(res=>{try{const r=indexedDB.open('overload_db',1);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('kv'))d.createObjectStore('kv');if(!d.objectStoreNames.contains('photos'))d.createObjectStore('photos',{keyPath:'id'})};r.onsuccess=()=>{db=r.result;res(true)};r.onerror=()=>res(false);r.onblocked=()=>res(false)}catch(e){res(false)}});
@@ -287,4 +350,4 @@ async function readBackup(d){let state,photos=null;
   if(photos){await DB.clear('photos');for(const p of photos){if(typeof p.data==='string'&&p.data.startsWith('data:image/'))await DB.put('photos',{id:p.id,day:p.day,pose:p.pose||'Front',blob:await dataToBlob(p.data)})}}
   return state}
 
-if(typeof module!=='undefined')module.exports={nutT,adaptMaint,bmrOf,actOf,rateOf,sumDay,quickAlts,estStart,eqT,snapW,nextUp,gymOf,sideLoads,altScore,gen,blockInfo,deloadSignals,recap,quickGen,safePlan,rankPrograms,recovery,nextTarget,plates,readyScore,EX,X,e1,liftScore,ageF,bestMap,muscleScores,summarize,progPlan,mkSched,weekVol,dk};
+if(typeof module!=='undefined')module.exports={prChance,isBest,mealIdeas,weekCheck,kindOf,meatAgo,foodOf,nutT,adaptMaint,bmrOf,actOf,rateOf,sumDay,quickAlts,estStart,eqT,snapW,nextUp,gymOf,sideLoads,altScore,gen,blockInfo,deloadSignals,recap,quickGen,safePlan,rankPrograms,recovery,nextTarget,plates,readyScore,EX,X,e1,liftScore,ageF,bestMap,muscleScores,summarize,progPlan,mkSched,weekVol,dk};
