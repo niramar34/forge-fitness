@@ -187,8 +187,10 @@ const EQ_CABLE=new Set(['Cable Fly','Lat Pulldown','Seated Cable Row','Straight-
 const EQ_MACH=new Set(['Machine Chest Press','Machine Shoulder Press','Leg Press','Hack Squat','Leg Extension','Lying Leg Curl','Standing Calf Raise','Seated Calf Raise','Preacher Curl','Seated Leg Curl','Pec Deck']);
 const FDB_EQT={barbell:'barbell','e-z curl bar':'barbell',cable:'cable',machine:'machine',dumbbell:'dumbbell',kettlebells:'kettlebell','body only':'body',bands:'band'};
 // barbell | cable | machine | dumbbell | kettlebell | body | band | other
+const BAR_RX=/barbell|\bbb\b|back squat|front squat|^deadlift|sumo deadlift|overhead press|good morning|close-grip bench|skull crusher|ez[- ]?bar|smith|bench press|hip thrust|t-bar/i;
 function eqT(x){if(!x)return'other';if(x.src==='fdb')return FDB_EQT[x.eqName]||'other';
   if(EQ_BB.has(x.n))return'barbell';if(EQ_CABLE.has(x.n))return'cable';if(EQ_MACH.has(x.n))return'machine';if(x.n==='Kettlebell Swing')return'kettlebell';
+  if(x.e==='g'&&BAR_RX.test(x.n||'')&&!/dumbbell|cable|kettlebell|band|(?<!smith )machine/i.test(x.n||''))return'barbell'; // custom exercises and anything named like a barbell lift
   return x.e==='d'?'dumbbell':x.e==='b'?'body':'other'}
 // Equipment types the user can mark as missing at their gym (Settings → My gym).
 const GYM_KIT=[['barbell','Barbells and racks'],['cable','Cable stations'],['machine','Machines'],['dumbbell','Dumbbells'],['kettlebell','Kettlebells']];

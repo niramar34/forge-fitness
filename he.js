@@ -206,6 +206,7 @@ Object.assign(window.HE,{"Pick a profile picture":"בחרו תמונת פרופ�
 "Color":"צבע",
 "Change profile picture":"שינוי תמונת הפרופיל",
 "First letter of my name":"האות הראשונה של השם שלי"});
+Object.assign(window.HE,{'Plate calculator is back':'מחשבון הפלטות חזר','The Plates button shows again on barbell exercises you created yourself, and their targets round to your plates.':'כפתור הפלטות מופיע שוב בתרגילי מוט שיצרתם בעצמכם, והיעדים שלהם מעוגלים לפלטות שלכם.'});
 window.HE_RX=[
  // Phase 2 patterns
  [/^Target ([\d,]+) kcal · ([\d.]+) g protein · ([\d.]+) g carbs · ([\d.]+) g fat$/,'יעד $1 קק״ל · $2 ג׳ חלבון · $3 ג׳ פחמימות · $4 ג׳ שומן'],
