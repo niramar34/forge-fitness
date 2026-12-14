@@ -100,6 +100,9 @@ window.HE={
 'Download catalog':'הורדת הקטלוג','Refresh catalog':'רענון הקטלוג','Downloading…':'מוריד…','Not downloaded yet.':'עוד לא הורד.','available offline':'זמינים גם בלי אינטרנט','Loading the full exercise catalog…':'טוען את קטלוג התרגילים המלא…','core exercises. The full catalog needs an internet connection the first time.':'תרגילי בסיס. הקטלוג המלא צריך חיבור לאינטרנט בפעם הראשונה.',
 'Delete all data':'מחיקת כל הנתונים','Delete all data?':'למחוק את כל הנתונים?','Delete everything':'מחיקת הכול','This deletes every workout, plan, photo and setting on this device. Export a backup first if you might need it.':'הפעולה מוחקת כל אימון, תוכנית, תמונה והגדרה במכשיר. ייצאו קודם גיבוי אם ייתכן שתצטרכו אותם.',
 'Your earlier workout data was restored':'נתוני האימונים הקודמים שלכם שוחזרו','Loading Forge…':'טוען את Forge…','Creating…':'יוצר…','Current:':'כרגע:','Tracking':'מעקב',
+// App tour and its ? button
+'Help':'מדריך','App tour':'מדריך האפליקציה','Replay the tour':'הפעלת המדריך מחדש',
+'A 6-step walkthrough of the main screens. Your workouts, plan and settings stay as they are.':'סיור של 6 צעדים במסכים העיקריים. האימונים, התוכנית וההגדרות שלכם נשארים כמו שהם.',
 };
 // Patterns for text with numbers or names in it. $1, $2… are the captured parts.
 window.HE_RX=[
@@ -133,3 +136,14 @@ window.HE_RX=[
  [/^Show more \((\d+) left\)$/,'עוד ($1 נותרו)'],[/^Per side: (.+)$/,(m,x)=>'בכל צד: '+(x==='no plates'?'בלי פלטות':x)],
  [/^Last (.+)$/,'קודם $1'],[/^Forge v([\d.]+)$/,'Forge גרסה $1'],
 ];
+
+// The app tour's own text (tour.js). Kept apart from HE because its button labels differ from the same English words elsewhere.
+window.HE_TOUR={
+  step:'{n} / {t}',next:'הבא',back:'הקודם',skip:'דלג',go:'בואו נתחיל',lang:'שפה',
+  s:[
+    {t:'בוחרים את האימון של היום',b:'האימון המתוכנן מחכה כאן. לוחצים על "התחלת אימון", או על "מהיר" לאימון שנבנה סביב השרירים הרעננים היום.'},
+    {t:'בוחרים או בונים תוכנית',b:'במסך התוכנית נמצא השבוע שלכם. אפשר לעיין ב-28 תוכניות של מאמנים, או לערוך כל אימון ואת התרגילים שבו.'},
+    {t:'רושמים סט ביד אחת',b:'המשקל והחזרות כבר ממולאים לפי היעדים שלכם. משנים אם צריך, ולוחצים על ה-✓.'},
+    {t:'טיימר המנוחה מתחיל לבד',b:'סימון סט מפעיל ספירה לאחור בתחתית המסך. אפשר להוסיף או להוריד 15 שניות, או לדלג. בסוף תרגישו רטט ותשמעו צפצוף.'},
+    {t:'רואים את השיאים עולים',b:'במסך ההתקדמות מופיעים ציון הכוח, השיאים האישיים וההיסטוריה המלאה של כל תרגיל. שיא חדש מוכרז כבר תוך כדי האימון.'},
+    {t:'עובד גם בלי אינטרנט',b:'הכול נשמר בטלפון הזה, כך ש-Forge עובד גם בלי קליטה בחדר הכושר. לוחצים על ? כדי לראות את המדריך שוב.'}]};
