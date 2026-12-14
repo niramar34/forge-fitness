@@ -116,7 +116,35 @@ window.HE={
 'Save as meal':'שמירה כארוחה','Log all of this again in one tap from Log food → Quick.':'רושמים את כל זה שוב בלחיצה אחת דרך רישום אוכל ← מהיר.','Total':'סה״כ','Meal name':'שם הארוחה','Save meal':'שמירת הארוחה','Meal saved':'הארוחה נשמרה','Give the meal a name':'תנו לארוחה שם','Nothing logged yet.':'עוד לא נרשם כלום.',
 };
 // Patterns for text with numbers or names in it. $1, $2… are the captured parts.
+// Phase 2: calorie targets and offline food search
+Object.assign(window.HE,{'Training day: more carbs':'יום אימון: יותר פחמימות','Rest day: fewer carbs':'יום מנוחה: פחות פחמימות',
+'Under 18: no calorie deficit. Talk to a doctor or dietitian before dieting.':'מתחת לגיל 18: בלי גירעון קלורי. התייעצו עם רופא או דיאטנית לפני דיאטה.',
+'Add your height for a more accurate target':'הוסיפו את הגובה שלכם ליעד מדויק יותר','Adjust targets':'התאמת היעדים','Height (cm)':'גובה (ס״מ)','Daily activity':'פעילות יומית',
+'Very light: desk job, little exercise':'קלה מאוד: עבודה מול מחשב, מעט פעילות','Light: training 1–3 days a week':'קלה: אימון 1–3 ימים בשבוע','Moderate: training 3–5 days a week':'בינונית: אימון 3–5 ימים בשבוע',
+'High: hard training 6–7 days a week':'גבוהה: אימון קשה 6–7 ימים בשבוע','Very high: physical job and daily training':'גבוהה מאוד: עבודה פיזית ואימון יומי',
+'Rate of loss':'קצב ירידה','Rate of gain':'קצב עלייה','Gentle':'עדין','Steady':'יציב','Fast':'מהיר','Max':'מקסימלי','Slow':'איטי',
+'Smart adjust from weigh-ins':'כיוונון חכם לפי שקילות','Uses your weight trend and food log to correct the estimate':'משתמש במגמת המשקל וביומן האוכל כדי לתקן את ההערכה',
+'More carbs on training days':'יותר פחמימות בימי אימון','Same weekly total. Training days get more carbs and rest days fewer.':'אותו סך שבועי. בימי אימון יותר פחמימות ובימי מנוחה פחות.',
+'Search':'חיפוש','Back to results':'חזרה לתוצאות','Amount':'כמות','Search foods':'חיפוש מזון','Search foods in Hebrew or English':'חיפוש מזון בעברית או באנגלית',
+'The food list could not load. Connect once to download it, then it works offline.':'לא הצלחנו לטעון את רשימת המזון. התחברו לאינטרנט פעם אחת כדי להוריד אותה, ואז היא עובדת גם בלי חיבור.',
+'Loading the food list…':'טוענים את רשימת המזון…','No matches. Try fewer or shorter words.':'אין תוצאות. נסו פחות מילים או מילים קצרות יותר.',
+'Food data: Israel Ministry of Health, Tzameret national nutrient database (data.gov.il), used under the Israeli Open Government Data licence. Values are per 100 g and may differ from a specific brand.':'נתוני המזון: משרד הבריאות, מאגר "צמרת" הלאומי לרכיבי תזונה (data.gov.il), בשימוש לפי רישיון המידע הממשלתי הפתוח. הערכים ל-100 גרם ועשויים להיות שונים ממותג מסוים.'});
 window.HE_RX=[
+ // Phase 2 patterns
+ [/^Target ([\d,]+) kcal · ([\d.]+) g protein · ([\d.]+) g carbs · ([\d.]+) g fat$/,'יעד $1 קק״ל · $2 ג׳ חלבון · $3 ג׳ פחמימות · $4 ג׳ שומן'],
+ [/^Maintenance about (\d+) kcal, learned from your weigh-ins and food log$/,'תחזוקה: כ-$1 קק״ל, נלמד מהשקילות ומיומן האוכל שלכם'],
+ [/^Maintenance about (\d+) kcal, from your height, weight, age and activity$/,'תחזוקה: כ-$1 קק״ל, לפי גובה, משקל, גיל ופעילות'],
+ [/^Maintenance about (\d+) kcal, estimated from bodyweight only$/,'תחזוקה: כ-$1 קק״ל, הערכה לפי משקל הגוף בלבד'],
+ [/^(\d+) kcal below maintenance for a slow recomp$/,'$1 קק״ל מתחת לתחזוקה, לחיטוב ובנייה איטיים'],
+ [/^(\d+) kcal below maintenance to lose about ([\d.]+) kg a week$/,'$1 קק״ל מתחת לתחזוקה, לירידה של כ-$2 ק״ג בשבוע'],
+ [/^(\d+) kcal above maintenance to gain about ([\d.]+) kg a week$/,'$1 קק״ל מעל התחזוקה, לעלייה של כ-$2 ק״ג בשבוע'],
+ [/^Raised to a safe minimum of (\d+) kcal\. A slower rate is easier to keep\.$/,'הועלה למינימום בטוח של $1 קק״ל. קצב איטי יותר קל יותר להתמדה.'],
+ [/^Smart adjust learns your real maintenance after 4 weigh-ins over 10\+ days and 10 logged days in the last 3 weeks \(now (\d+) weigh-ins, (\d+) days\)\.$/,'הכיוונון החכם לומד את התחזוקה האמיתית שלכם אחרי 4 שקילות לאורך 10 ימים לפחות ו-10 ימים מתועדים ב-3 השבועות האחרונים (כרגע: $1 שקילות, $2 ימים).'],
+ [/^About ([\d.]+) kg a week \(([\d.]+)% of bodyweight\)$/,'כ-$1 ק״ג בשבוע ($2% ממשקל הגוף)'],
+ [/^Over (\d+) Israeli foods with household measures\. Works offline\.$/,'מעל $1 מזונות ישראליים עם מידות ביתיות. עובד גם בלי אינטרנט.'],
+ [/^([\d.]+) kcal · P ([\d.]+) · C ([\d.]+) · F ([\d.]+) per 100 g$/,'$1 קק״ל · ח $2 · פ $3 · ש $4 ל-100 ג׳'],
+ [/^P ([\d.]+) · C ([\d.]+) · F ([\d.]+) · per 100 g$/,'ח $1 · פ $2 · ש $3 · ל-100 ג׳'],
+ [/^· ([\d.]+) g$/,'· $1 ג׳'],[/^([\d.]+) g$/,'$1 ג׳'],
  // Phase 1 patterns (before the general ones, so "Swapped to X. Plan updated." wins over "Swapped to X")
  [/^Browse all (\d+) programs$/,'לכל $1 התוכניות'],
  [/^Swapped to (.+)\. Plan updated\.$/,'הוחלף ל-$1. התוכנית עודכנה.'],[/^Replace: (.+)$/,'החלפה: $1'],[/^Replaced with (.+)$/,'הוחלף ב-$1'],

@@ -130,8 +130,33 @@ function summarize(sess,prior,bw){const work=sess.sets.filter(t=>!t.wu),prs=[];c
   return{name:sess.name,date:sess.date,dur:sess.dur,sets:work.length,vol:work.reduce((a,t)=>a+(+t.w||0)*(+t.r||0),0),reps:work.reduce((a,t)=>a+(+t.r||0),0),mv:setVol(work),prs}}
 
 // ───────── Nutrition ─────────
-function nutT(p){const k=Math.round(p.bw*(p.sex==='f'?31:33)*({bulk:1.1,cut:.8,recomp:1,maint:1}[p.diet||'maint'])),pr=Math.round(p.bw*({bulk:2,cut:2.2,recomp:2.2,maint:1.8}[p.diet||'maint'])),f=Math.round(k*.25/9);return{kcal:k,p:pr,f,c:Math.max(0,Math.round((k-pr*4-f*9)/4))}}
 const sumDay=a=>(a||[]).reduce((r,e)=>({kcal:r.kcal+e.kcal,p:r.p+e.p,c:r.c+e.c,f:r.f+e.f}),{kcal:0,p:0,c:0,f:0});
+// Activity multipliers (Mifflin–St Jeor × activity). Labels in app.js.
+const ACT={sed:1.2,light:1.375,mod:1.55,high:1.725,xhigh:1.9};
+const actOf=p=>p.act&&ACT[p.act]?p.act:(+p.days||3)<=2?'light':(+p.days||3)>=6?'high':'mod';
+// Rate of change, % of bodyweight per week
+const RATES={cut:[.25,.5,.75,1],bulk:[.1,.25,.5]},RATE0={cut:.5,bulk:.25};
+const rateOf=p=>{const d=p.diet||'maint',r=RATES[d];return r?(r.includes(+p.rate)?+p.rate:RATE0[d]):0};
+const bmrOf=p=>+p.ht>=120&&+p.ht<=230&&+p.bw>0?Math.round(10*p.bw+6.25*p.ht-5*(+p.age||30)+(p.sex==='f'?-161:5)):0;
+// Maintenance from weigh-in trend + logged intake over the last 21 days
+function adaptMaint(S,ref){const now=new Date(),from=new Date(now);from.setDate(from.getDate()-20);const f=dk(from),t=dk(now);
+  const ws=(S.weights||[]).filter(w=>w.kg>0&&w.day>=f&&w.day<=t);if(ws.length<4)return null;
+  const xs=ws.map(w=>(new Date(w.day+'T12:00')-from)/864e5),span=Math.max(...xs)-Math.min(...xs);if(span<10)return null;
+  const days=Object.keys(S.nutrition||{}).filter(d=>d>=f&&d<=t).map(d=>sumDay(S.nutrition[d]).kcal).filter(k=>k>=800);if(days.length<10)return null;
+  const n=xs.length,mx=xs.reduce((a,b)=>a+b,0)/n,my=ws.reduce((a,w)=>a+w.kg,0)/n,sl=xs.reduce((a,x,i)=>a+(x-mx)*(ws[i].kg-my),0)/xs.reduce((a,x)=>a+(x-mx)**2,0);
+  const eat=days.reduce((a,b)=>a+b,0)/days.length;let k=eat-sl*7700;if(ref)k=Math.min(ref*1.25,Math.max(ref*.75,k));
+  return{kcal:Math.round(k/10)*10,days:days.length,wi:n,wk:Math.round(sl*7*100)/100,eat:Math.round(eat)}}
+// Daily targets. o.ad = adaptMaint result, o.day = 't' (training) | 'r' (rest), o.n = training days a week
+function nutT(p,o={}){const d=p.diet||'maint',bw=+p.bw||70,age=+p.age||30,minor=age<18,bmr=bmrOf(p),form=Math.round((bmr?bmr*ACT[actOf(p)]:bw*(p.sex==='f'?31:33))/10)*10;
+  const useAd=o.ad&&p.adapt!==false,maint=useAd?o.ad.kcal:form;
+  let rate=rateOf(p);if(minor&&d==='cut')rate=0;if(minor&&d==='bulk')rate=Math.min(rate,.25);
+  let delta=d==='cut'?-Math.min(rate/100*bw*7700/7,maint*.25):d==='bulk'?Math.min(rate/100*bw*7700/7,maint*.15):d==='recomp'&&!minor?-maint*.05:0;
+  const floor=Math.max(p.sex==='f'?1200:1500,minor?maint:0);let k=Math.round((maint+delta)/10)*10,low=false;if(k<floor){k=floor;low=true}
+  const ht=+p.ht/100,ref=ht&&bw/(ht*ht)>30?27.5*ht*ht:bw,pr=Math.round(ref*({bulk:2,cut:2.2,recomp:2.2,maint:1.8}[d]||1.8)),fat=Math.round(Math.max(k*.25/9,.6*ref)),c=Math.max(0,Math.round((k-pr*4-fat*9)/4));
+  const r={kcal:k,p:pr,f:fat,c,maint,src:useAd?'adapt':bmr?'bmr':'bw',delta:k-maint,rate,minor,low,base:k,day:''};
+  if(o.day&&p.split){const n=Math.min(6,Math.max(1,+o.n||3)),A=Math.min(k*.15,c*4*.5),dk2=Math.round((o.day==='t'?A*(7-n)/7:-A*n/7)/10)*10;
+    if(k+dk2>=floor){r.kcal=k+dk2;r.c=Math.max(0,c+Math.round(dk2/4));r.day=o.day}}
+  return r}
 const warm=w=>[[.4,8],[.6,5],[.8,3]].map(([a,r])=>({w:Math.max(0,Math.round(w*a/2.5)*2.5),r,d:0,wu:1}));
 
 // ───────── v4 coaching: recovery, next targets, readiness, plates ─────────
@@ -260,4 +285,4 @@ async function readBackup(d){let state,photos=null;
   if(photos){await DB.clear('photos');for(const p of photos){if(typeof p.data==='string'&&p.data.startsWith('data:image/'))await DB.put('photos',{id:p.id,day:p.day,pose:p.pose||'Front',blob:await dataToBlob(p.data)})}}
   return state}
 
-if(typeof module!=='undefined')module.exports={quickAlts,estStart,eqT,snapW,nextUp,gymOf,sideLoads,altScore,gen,blockInfo,deloadSignals,recap,quickGen,safePlan,rankPrograms,recovery,nextTarget,plates,readyScore,EX,X,e1,liftScore,ageF,bestMap,muscleScores,summarize,progPlan,mkSched,weekVol,dk};
+if(typeof module!=='undefined')module.exports={nutT,adaptMaint,bmrOf,actOf,rateOf,sumDay,quickAlts,estStart,eqT,snapW,nextUp,gymOf,sideLoads,altScore,gen,blockInfo,deloadSignals,recap,quickGen,safePlan,rankPrograms,recovery,nextTarget,plates,readyScore,EX,X,e1,liftScore,ageF,bestMap,muscleScores,summarize,progPlan,mkSched,weekVol,dk};
