@@ -571,8 +571,10 @@ function AvatarSheet({S,setS,close}){const p=S.profile,sp=pa=>setS(s=>({...s,pro
     <${Btn} c="w-full mb-2" on=${close}>Done<//><//>`}
 // ───────── What's new and Help ─────────
 // Bump APP_V with sw.js V. Add a NEWS entry for every version people should hear about; each person sees it once.
-const APP_V='4.10',SEEN_KEY='forge:seen';
+const APP_V='4.11',SEEN_KEY='forge:seen';
 const NEWS=[
+ {v:'4.11',items:[
+  ['gear','Plate calculator is back','The Plates button shows again on barbell exercises you created yourself, and their targets round to your plates.']]},
  {v:'4.10',items:[
   ['body','Your own Profile','Tap your name on Today. Age, weight, height, goal, plan and calorie targets live there, and Settings keeps app preferences.'],
   ['star','Pick a profile picture','Choose an icon and a color for your profile. Tap the picture in your Profile.'],
