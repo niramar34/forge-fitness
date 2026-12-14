@@ -146,19 +146,57 @@ const isLowerCompound=x=>x.t==='c'&&['qu','ha','gl'].includes(x.m);
 const incOf=x=>x.e==='d'?2:x.e==='b'?2.5:isLowerCompound(x)?5:2.5;
 const r25=w=>Math.round(w/2.5)*2.5;
 // Next-session target from the last time this exercise was done (double progression), adjusted for readiness.
-function nextTarget(last,e,x,ready){const L=(last||[]).filter(t=>!t.wu);if(!L.length)return null;const rep=e.rep||[8,12],low=ready!=null&&ready<40;
+function nextTarget(last,e,x,ready,g){const L=(last||[]).filter(t=>!t.wu);if(!L.length)return null;const rep=e.rep||[8,12],low=ready!=null&&ready<40;
   if(x.mode==='time'){const sec=Math.max(...L.map(t=>+t.sec||0));const up=L.every(t=>(+t.sec||0)>=rep[1]);return{sec:low?sec:up?sec+5:sec,why:low?'Low readiness: hold what you did last time.':up?'You held the top of the range on every set. Add 5 seconds.':'Match last time and try to add a few seconds.'}}
   const w=Math.max(...L.map(t=>+t.w||0)),minR=Math.min(...L.map(t=>+t.r||0)),allTop=L.every(t=>(+t.r||0)>=rep[1]);
   let o;if(x.mode==='bw'&&!w)o=allTop?{w:0,r:rep[1]+1,why:'You hit '+rep[1]+' reps on every set. Go for '+(rep[1]+1)+', or add a little weight.'}:{w:0,r:Math.min(rep[1],minR+1),why:'Same as last time, plus one rep per set.'};
-  else if(allTop){const inc=incOf(x);o={w:w+inc,r:rep[0],why:'You hit '+rep[1]+' reps on every set last time. Add '+inc+' kg.'}}
+  else if(allTop){const nw=g?nextUp(w,x,g,incOf(x)):w+incOf(x),inc=Math.round((nw-w)*100)/100;o={w:nw,r:rep[0],why:'You hit '+rep[1]+' reps on every set last time. Add '+inc+' kg.'}}
   else if(minR<rep[0]-1)o={w,r:rep[0],why:'Stay at '+w+' kg until every set reaches '+rep[0]+' reps.'};
   else o={w,r:Math.min(rep[1],Math.max(rep[0],minR+1)),why:'Same weight. Aim for '+Math.min(rep[1],Math.max(rep[0],minR+1))+' reps on each set.'};
-  if(low&&o.w>0){o.w=Math.max(0,r25(o.w*.9));o.why='Low readiness today: 10% lighter and one set fewer. Quality over load.'}
+  if(low&&o.w>0){o.w=Math.max(0,g?snapW(o.w*.9,x,g,'down'):r25(o.w*.9));o.why='Low readiness today: 10% lighter and one set fewer. Quality over load.'}
   return o}
+// ───────── Equipment types and the user's gym ─────────
+// Finer equipment than Gym / Dumbbell / Bodyweight, so a quick swap can avoid a busy or missing station.
+const EQ_BB=new Set(['Barbell Bench Press','Incline Barbell Press','Barbell Row','T-Bar Row','Overhead Press','Barbell Curl','Close-Grip Bench Press','Skull Crusher','Back Squat','Front Squat','Romanian Deadlift','Deadlift','Barbell Hip Thrust','Sumo Deadlift','Trap Bar Deadlift','Good Morning']);
+const EQ_CABLE=new Set(['Cable Fly','Lat Pulldown','Seated Cable Row','Straight-Arm Pulldown','Cable Lateral Raise','Face Pull','Cable Curl','Triceps Pushdown','Cable Pull-Through','Cable Crunch','Pallof Press','Glute Kickback']);
+const EQ_MACH=new Set(['Machine Chest Press','Machine Shoulder Press','Leg Press','Hack Squat','Leg Extension','Lying Leg Curl','Standing Calf Raise','Seated Calf Raise','Preacher Curl','Seated Leg Curl','Pec Deck']);
+const FDB_EQT={barbell:'barbell','e-z curl bar':'barbell',cable:'cable',machine:'machine',dumbbell:'dumbbell',kettlebells:'kettlebell','body only':'body',bands:'band'};
+// barbell | cable | machine | dumbbell | kettlebell | body | band | other
+function eqT(x){if(!x)return'other';if(x.src==='fdb')return FDB_EQT[x.eqName]||'other';
+  if(EQ_BB.has(x.n))return'barbell';if(EQ_CABLE.has(x.n))return'cable';if(EQ_MACH.has(x.n))return'machine';if(x.n==='Kettlebell Swing')return'kettlebell';
+  return x.e==='d'?'dumbbell':x.e==='b'?'body':'other'}
+// Equipment types the user can mark as missing at their gym (Settings → My gym).
+const GYM_KIT=[['barbell','Barbells and racks'],['cable','Cable stations'],['machine','Machines'],['dumbbell','Dumbbells'],['kettlebell','Kettlebells']];
+const PLATE_ALL=[25,20,15,10,5,2.5,2,1.25,1,0.5];
+const GYM0={plates:[25,20,15,10,5,2.5,1.25],bar:20,db:2,no:[]};
+const gymOf=p=>{const g={...GYM0,...((p&&p.gym)||{})};if(!Array.isArray(g.plates)||!g.plates.length)g.plates=GYM0.plates;return g};
+const hasKit=(g,x)=>!(g.no||[]).includes(eqT(x));
+// Loads per side that the plates can make (any number of each plate), in 0.25 kg units, cached per plate set.
+const _sides={};
+function sideLoads(set){const k=set.join(',');if(_sides[k])return _sides[k];const N=1000,ok=new Uint8Array(N+1);ok[0]=1;const u=set.map(p=>Math.round(p*4)).filter(v=>v>0);
+  for(let i=1;i<=N;i++)for(const v of u)if(v<=i&&ok[i-v]){ok[i]=1;break}const out=[];for(let i=0;i<=N;i++)if(ok[i])out.push(i/4);return _sides[k]=out}
+// Round a weight to one this gym can load. mode: 'up' (at least w), 'down' (at most w) or 'near'.
+function snapW(w,x,g,mode='near'){w=+w||0;if(!(w>0))return w;g=g||GYM0;const t=eqT(x);
+  const pick=(c,step)=>{const lo=Math.floor(c/step+1e-9)*step,hi=Math.ceil(c/step-1e-9)*step;return mode==='up'?hi:mode==='down'?lo:(c-lo<=hi-c?lo:hi)};
+  if(t==='barbell'){const bar=g.bar||20;if(w<=bar)return bar;const side=(w-bar)/2,L=sideLoads(g.plates);let lo=0,hi=L[L.length-1];
+    for(const s of L){if(s<=side+1e-9)lo=s;if(s>=side-1e-9){hi=s;break}}const s=mode==='up'?hi:mode==='down'?lo:(side-lo<=hi-side?lo:hi);return Math.round((bar+2*s)*100)/100}
+  if(t==='dumbbell'||t==='kettlebell')return Math.max(g.db||2,Math.round(pick(w,g.db||2)*100)/100);
+  return Math.round(pick(w,2.5)*100)/100}
+// The next loadable weight above w (used when a target goes up).
+const nextUp=(w,x,g,inc)=>{let n=snapW(w+inc,x,g,'up');if(n<=w)n=snapW(w+inc+.25,x,g,'up');return n};
+// ───────── Quick swap when a station is busy ─────────
+// Higher is a better stand-in: same movement, different equipment, done before, same type, core exercise.
+function altScore(o,x,done){const to=eqT(o),tx=eqT(x);return(x.pat===o.pat?4:0)+(tx!==to&&['barbell','machine','cable'].includes(to)?2:0)+(done&&done.has(x.id)?2:0)+(x.t===o.t?1:0)+(x.mode===o.mode?.5:0)+(x.src==='seed'?1.5:x.src==='custom'?1:0)}
+function quickAlts(o,{inW,okEq,g,done,n=3}){const tm=o.mode==='time';
+  return EX.filter(x=>x.id!==o.id&&x.m===o.m&&(x.mode==='time')===tm&&okEq(x)&&hasKit(g,x)&&!inW(x.id)&&!['stretching','cardio'].includes(x.cat))
+    .map(x=>({x,s:altScore(o,x,done)})).sort((a,b)=>b.s-a.s||(a.x.n<b.x.n?-1:1)).slice(0,n).map(q=>q.x)}
+// Rough strength of each equipment type relative to a barbell (dumbbells per hand), for a first-time starting weight.
+const EQF={barbell:1,machine:1.1,cable:.7,dumbbell:.42,kettlebell:.42};
+function estStart(o,x,e1o,rep,g){const a=EQF[eqT(o)],b=EQF[eqT(x)];if(!a||!b||!(e1o>0)||x.mode!=='wr'||x.pat!==o.pat)return null;
+  const r=Math.round(((rep||[8,12])[0]+(rep||[8,12])[1])/2),w=snapW(e1o*b/a*.9/(1+r/30),x,g,'down');return w>0?{w,r}:null}
 // Barbell detection for the plate calculator.
-const BARBELL=/barbell|back squat|front squat|^deadlift|sumo deadlift|overhead press|good morning|close-grip bench|skull crusher/i;
-const isBarbell=x=>x.src==='fdb'?x.eqName==='barbell':x.e==='g'&&BARBELL.test(x.n);
-function plates(total,bar=20,set=[25,20,15,10,5,2.5,1.25]){let side=(total-bar)/2;const out=[];if(!(side>0))return{out,left:0};for(const p of set){while(side>=p-1e-9){out.push(p);side-=p}}return{out,left:Math.round(side*2*100)/100}}
+const isBarbell=x=>eqT(x)==='barbell';
+function plates(total,bar=20,set=[25,20,15,10,5,2.5,1.25]){set=[...set].sort((a,b)=>b-a);let side=(total-bar)/2;const out=[];if(!(side>0))return{out,left:0};for(const p of set){while(side>=p-1e-9){out.push(p);side-=p}}return{out,left:Math.round(side*2*100)/100}}
 
 // ───────── Training blocks, easy (deload) weeks and recaps ─────────
 // A block is N weeks; with auto on, the last week is an easy week. S.deloadWk forces an easy week now.
@@ -222,4 +260,4 @@ async function readBackup(d){let state,photos=null;
   if(photos){await DB.clear('photos');for(const p of photos){if(typeof p.data==='string'&&p.data.startsWith('data:image/'))await DB.put('photos',{id:p.id,day:p.day,pose:p.pose||'Front',blob:await dataToBlob(p.data)})}}
   return state}
 
-if(typeof module!=='undefined')module.exports={gen,blockInfo,deloadSignals,recap,quickGen,safePlan,rankPrograms,recovery,nextTarget,plates,readyScore,EX,X,e1,liftScore,ageF,bestMap,muscleScores,summarize,progPlan,mkSched,weekVol,dk};
+if(typeof module!=='undefined')module.exports={quickAlts,estStart,eqT,snapW,nextUp,gymOf,sideLoads,altScore,gen,blockInfo,deloadSignals,recap,quickGen,safePlan,rankPrograms,recovery,nextTarget,plates,readyScore,EX,X,e1,liftScore,ageF,bestMap,muscleScores,summarize,progPlan,mkSched,weekVol,dk};

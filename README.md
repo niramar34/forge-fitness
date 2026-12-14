@@ -83,19 +83,19 @@ Screenshots are from a 390 × 844 phone viewport with sample data.
 | **App tour** | Runs once after sign-up. It highlights today's workout, the Plan tab, set logging, the rest timer, Progress and the **?** button, with Next, Back, Skip and a step counter. Replay it from **?** or Settings. |
 | **Today** | Greeting, the week strip (done, planned and missed days), today's workout with exercises and a time estimate, Quick workout, training block card, streaks, the muscle recovery map, the next Academy lesson, nutrition rings and daily habits. |
 | **Readiness check-in** | Before a workout: sleep, energy and soreness. A low score lightens that day's targets. |
-| **Active workout** | Each exercise shows last time's sets, a smart target for today and rows for weight and reps. Tick a set to complete it. Swap, reorder or remove exercises, add warm-ups automatically, add drop or failure sets, link supersets, set rest per exercise and open the plate calculator. PRs are called out the moment they happen. |
+| **Active workout** | Each exercise shows last time's sets, a smart target for today and rows for weight and reps. Tick a set to complete it. Station busy? Tap swap to **do it later** (moves it to the end) or pick one of **3 alternatives** (same movement, other equipment, with a suggested starting weight); sets you already ticked stay logged. Swap, add or remove for **today only, this workout or every workout** in the plan; past workouts never change. Reorder exercises, add warm-ups automatically, add drop or failure sets, link supersets, set rest per exercise and open the plate calculator. PRs are called out the moment they happen. |
 | **Rest timer** | Starts when you tick a set, using that exercise's rest time. −15, +15 and Skip; vibration, a beep and an optional notification when it ends. The screen stays on during workouts. |
-| **Plan** | **Calendar** of past and planned sessions (move or log a day), **Workouts** to edit each day's exercises, sets and reps, and **Programs**: 28 coach-built programs with goal, level, equipment and time filters. Training blocks end with an optional easy week. |
+| **Plan** | **Calendar** of past and planned sessions (move or log a day), **Workouts** to edit each day's exercises, sets and reps (replace or remove an exercise in one workout or all of them), and **Programs**: 28 coach-built programs with goal, level, equipment and time filters. Training blocks end with an optional easy week. |
 | **Progress** | **Strength** score per muscle against your level, **Volume** per week, **Lifts** with estimated 1RM, max weight and volume charts plus session history for each exercise, and **Awards**. Monthly recap card you can share. |
-| **Body** | **Nutrition** (manual entry or barcode scan with Open Food Facts), **Metrics** (bodyweight and measurements), progress **Photos** with side-by-side compare, and **Habits**. |
+| **Body** | **Nutrition** by meal (breakfast, lunch, dinner, snacks): one-tap **saved meals**, **recent foods**, **copy yesterday**, manual entry and barcode scan. A barcode Open Food Facts lacks, or has without nutrition, is saved once to **My foods** on the device and works offline after that. **Metrics** (bodyweight and measurements), progress **Photos** with side-by-side compare, and **Habits**. |
 | **Library** | 66 core exercises plus the public-domain free-exercise-db catalog, with search, muscle and equipment filters, a coach guide, muscles worked and your history per exercise. Custom exercises too. |
-| **Settings** | Profile, plan and schedule, training blocks, keep-screen-on and rest alerts, five themes, week start, language, **App tour**, JSON backup export and import, and catalog refresh. |
+| **Settings** | Profile, plan and schedule, training blocks, **My gym** (plates, usual bar, dumbbell steps and missing equipment, used to round targets to loadable weights, by the plate calculator and by quick swaps), keep-screen-on and rest alerts, five themes, week start, language, **App tour**, JSON backup export and import, and catalog refresh. |
 
 ### Offline-first
 
 - Forge is a Progressive Web App. A service worker (`sw.js`) caches the app shell on first visit, serves it from the network when it can and falls back to the cache when the network is slow (4 s) or gone.
 - All data (workouts, plan, nutrition, measurements, photos, settings) lives in IndexedDB on the device, with a localStorage fallback. Nothing is sent to a server, and there is no sign-in.
-- The exercise catalog is downloaded once and stored in IndexedDB; food lookups are the only feature that needs a connection.
+- The exercise catalog is downloaded once and stored in IndexedDB; Open Food Facts lookups are the only feature that needs a connection, and products saved to My foods skip it.
 - Back up or move to a new phone with **Settings → Backup** (a JSON file that includes photos).
 
 ### Typical workflow
