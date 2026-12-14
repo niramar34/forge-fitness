@@ -45,12 +45,17 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
 @keyframes up{from{transform:translateY(100%)}to{transform:none}}@keyframes down{to{transform:translateY(100%)}}
 @keyframes fade{from{opacity:0}}@keyframes fadeout{to{opacity:0}}@keyframes pop{from{transform:scale(.85);opacity:0}}
 [lang=he] body{font-family:'Heebo',-apple-system,'Segoe UI',Roboto,sans-serif}[lang=he] .d{font-family:'Heebo',sans-serif;font-weight:800;letter-spacing:-.01em}[dir=rtl] .flip{transform:scaleX(-1)}[dir=rtl] .ltr{direction:ltr;unicode-bidi:isolate}
+.tour-spot{box-shadow:0 0 0 2px rgb(var(--brand)),0 0 0 6px rgb(var(--brand)/.25),0 0 0 200vmax rgba(6,6,8,.74);transition:left .3s cubic-bezier(.2,.9,.25,1),top .3s cubic-bezier(.2,.9,.25,1),width .3s cubic-bezier(.2,.9,.25,1),height .3s cubic-bezier(.2,.9,.25,1)}
+.tour-dim{background:rgba(6,6,8,.74);animation:fade .22s ease-out}[data-theme=light] .tour-spot{box-shadow:0 0 0 2px rgb(var(--brand)),0 0 0 6px rgb(var(--brand)/.25),0 0 0 200vmax rgba(20,20,24,.5)}[data-theme=light] .tour-dim{background:rgba(20,20,24,.5)}
+.tour-card{animation:tourin .28s cubic-bezier(.2,.9,.25,1)}@keyframes tourin{from{opacity:0;translate:0 10px}}
+.tour-tick{animation:tick 1.6s ease-in-out infinite}@keyframes tick{0%,55%{transform:scale(1)}65%{transform:scale(.86)}80%{transform:scale(1.06)}}
+.tour-ring{animation:ring 3s linear infinite}@keyframes ring{from{stroke-dashoffset:0}to{stroke-dashoffset:94.2}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head><body><div id="root"><div style="display:flex;height:80vh;align-items:center;justify-content:center;color:#858A96;font:600 14px system-ui">Loading Forge…</div></div>
 <script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
-<script src="exercises.js"></script><script src="content.js"></script><script src="logic.js"></script><script src="i18n.js"></script><script src="he.js"></script><script src="ui.js"></script><script src="app.js"></script>
+<script src="exercises.js"></script><script src="content.js"></script><script src="logic.js"></script><script src="i18n.js"></script><script src="he.js"></script><script src="ui.js"></script><script src="tour.js"></script><script src="app.js"></script>
 <script>if(!window.React||!window.ReactDOM||!window.htm)document.getElementById('root').innerHTML='<div style="display:flex;flex-direction:column;gap:14px;height:80vh;align-items:center;justify-content:center;text-align:center;padding:24px;color:#F2F2F4;font:600 15px system-ui">Forge could not load. Connect to the internet once so it can be saved for offline use.<button onclick="location.reload()" style="font:inherit;color:#fff;background:#FF6B35;color:#0C0D10;border:0;border-radius:12px;padding:12px 20px">Try again</button></div>'</script>
 </body></html>

@@ -1,20 +1,149 @@
-# Forge v4
+<p align="center"><img src="./icon.svg" width="88" alt="Forge logo" /></p>
 
-Zero-build PWA. Host this folder on any HTTPS static host (GitHub Pages, Netlify, Vercel), open it in Safari or Chrome, and use "Add to Home Screen".
+<h1 align="center">Forge</h1>
 
-Local test: `npx serve .` then open the printed localhost address.
+<p align="center"><b>Personalised strength plans, smart targets and progress tracking, in a phone app that works offline.</b></p>
 
-Files: index.html (shell and theme) · exercises.js (66 core exercises, catalog mapping) · content.js (coach guides, 12 Academy lessons, 28 programs with goal/level/time metadata) · logic.js (scoring, plan generator with focus and joint limits, program matching, recovery model, next-session targets, readiness, plate math, IndexedDB storage, catalog loader, backup) · ui.js (shared components: sheets, muscle map, demo player, charts, rest pill, share card) · app.js (screens) · sw.js · manifest.json.
+<p align="center"><a href="#english">English</a> · <a href="#hebrew">עברית</a> · <a href="#screens">Screens</a> · <a href="#features">Features</a> · <a href="#architecture">Architecture</a></p>
 
-Data lives in IndexedDB (`overload_db`; storage keys keep the app's earlier name "Overload" so saved data keeps loading). Forge v1/v2 data in LocalStorage is moved over automatically on first launch.
-Exercise catalog, instructions and demo images: free-exercise-db (public domain).
-When you change any file, bump `V` in sw.js so installed copies update.
+<p align="center"><a href="https://forge-fitness-beryl-xi.vercel.app">Open Forge</a>, then use <b>Add to Home Screen</b> in Safari or Chrome to install it.</p>
 
-v4 adds: 7-step onboarding with a plan picker, 28 programs with filters, smart weight/rep targets, readiness check-in, muscle recovery map, quick workout generator, plate calculator, and a new ember brand and icon, 5 themes, Sunday or Monday week start, greeting by name (icon.svg; PNGs rendered from it). See docs/competitor-comparison.md.
+---
 
-## Languages
-English is the default. Hebrew (right-to-left) can be chosen on the welcome screen or in Settings → Look and feel.
-Hebrew text lives in `he.js`; `i18n.js` applies it.
+<a id="english"></a>
+
+## English
+
+Forge is a gym and workout tracker for the phone. Answer a few questions and it builds your plan, sets your weight and rep targets every session, times your rest and keeps your personal records. There is no account: everything is saved on your device, and it works with no signal.
+
+### 30-second quick start
+
+1. **Sign up.** Pick your goal, experience, equipment and training days. Forge suggests a plan made for you or one of 28 coach-built programs.
+2. **Pick a workout.** Today shows the session scheduled for today. Tap **Start workout**, or **Quick** for a session built around the muscles that are fresh today.
+3. **Log sets one-handed.** Weight and reps are filled in from your targets. Change them if you need to and tap the tick ✓. Every control is at least 44 px, sized for a thumb.
+4. **Rest.** Ticking a set starts the rest timer above the tab bar. Use −15 / +15 or Skip. It buzzes and beeps when you are ready, and can notify you when the app is in the background.
+5. **Track PRs.** New personal records are called out as you lift. Progress → Lifts shows the history and estimated 1RM of every exercise.
+6. **Need a reminder?** Tap the **?** button at the top of Today (or Settings → App tour) to replay the six-step interactive tutorial. Replaying it never touches your data.
+
+---
+
+<a id="hebrew"></a>
+
+<div dir="rtl" lang="he">
+
+## עברית
+
+‏Forge היא אפליקציה למעקב אימונים בחדר הכושר, לטלפון. עונים על כמה שאלות, והיא בונה לכם תוכנית, קובעת יעדי משקל וחזרות לכל אימון, מודדת את זמן המנוחה ושומרת את השיאים האישיים. אין צורך בחשבון: הכול נשמר במכשיר שלכם, וזה עובד גם בלי קליטה.
+
+### מתחילים ב-30 שניות
+
+1. **הרשמה.** בוחרים מטרה, ניסיון, ציוד וימי אימון. ‏Forge מציעה תוכנית שנבנית במיוחד בשבילכם, או אחת מ-28 תוכניות של מאמנים.
+2. **בוחרים אימון.** במסך "היום" מופיע האימון המתוכנן להיום. לוחצים על **התחלת אימון**, או על **מהיר** לאימון שנבנה סביב השרירים הרעננים היום.
+3. **רושמים סטים ביד אחת.** המשקל והחזרות כבר ממולאים לפי היעדים. משנים אם צריך, ולוחצים על ✓. כל כפתור בגודל 44 פיקסלים לפחות, נוח לאגודל.
+4. **מנוחה.** סימון סט מפעיל את טיימר המנוחה מעל סרגל הלשוניות. אפשר ‎−15 / +15‎ או דילוג. בסוף יש רטט וצפצוף, ואפשר לקבל התראה גם כשהאפליקציה ברקע.
+5. **שיאים.** שיא אישי חדש מוכרז כבר תוך כדי האימון. במסך התקדמות ← הרמות רואים את ההיסטוריה ואת ה-1RM המשוער של כל תרגיל.
+6. **צריכים תזכורת?** לוחצים על כפתור **?** בראש מסך "היום" (או הגדרות ← מדריך האפליקציה) כדי לראות שוב את המדריך האינטראקטיבי בן שישה הצעדים. המדריך לא משנה שום נתון.
+
+השפה נבחרת במסך הפתיחה או בהגדרות ← מראה ותחושה. בעברית כל הממשק עובר לכיוון מימין לשמאל. שמות התרגילים ותיאורי התוכניות נשארים באנגלית.
+
+</div>
+
+---
+
+<a id="screens"></a>
+
+## Screens
+
+<table>
+  <tr>
+    <td align="center"><img src="./docs/screenshots/01-tutorial.png" width="220" alt="Interactive tutorial highlighting today's workout on first launch" /><br /><sub><b>Tutorial</b><br />Six steps, English or Hebrew</sub></td>
+    <td align="center"><img src="./docs/screenshots/02-home.png" width="220" alt="Today screen with the week strip and today's scheduled workout" /><br /><sub><b>Today</b><br />This week and today's session</sub></td>
+    <td align="center"><img src="./docs/screenshots/03-programs.png" width="220" alt="Plan screen listing coach-built programs with filters" /><br /><sub><b>Programs</b><br />28 programs, filtered for you</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="./docs/screenshots/04-active-workout.png" width="220" alt="Active workout with target weight and reps and ticked sets" /><br /><sub><b>Active workout</b><br />Targets filled in, tap to tick</sub></td>
+    <td align="center"><img src="./docs/screenshots/05-rest-timer.png" width="220" alt="Rest timer counting down above the tab bar" /><br /><sub><b>Rest timer</b><br />Starts itself, −15 / +15 / Skip</sub></td>
+    <td align="center"><img src="./docs/screenshots/06-history.png" width="220" alt="Progress screen with estimated one-rep-max chart and session history for back squat" /><br /><sub><b>History and PRs</b><br />Estimated 1RM per lift</sub></td>
+  </tr>
+</table>
+
+Screenshots are from a 390 × 844 phone viewport with sample data.
+
+---
+
+<a id="features"></a>
+
+## Features
+
+### Screens and what you do there
+
+| Screen | What it is for |
+| --- | --- |
+| **Welcome and sign-up** | A seven-step setup: goal, experience, equipment, days and session length, muscles to focus on and joints to go easy on, body details, and a plan picker (a personalised plan or the best program matches). Language is chosen here too. |
+| **App tour** | Runs once after sign-up. It highlights today's workout, the Plan tab, set logging, the rest timer, Progress and the **?** button, with Next, Back, Skip and a step counter. Replay it from **?** or Settings. |
+| **Today** | Greeting, the week strip (done, planned and missed days), today's workout with exercises and a time estimate, Quick workout, training block card, streaks, the muscle recovery map, the next Academy lesson, nutrition rings and daily habits. |
+| **Readiness check-in** | Before a workout: sleep, energy and soreness. A low score lightens that day's targets. |
+| **Active workout** | Each exercise shows last time's sets, a smart target for today and rows for weight and reps. Tick a set to complete it. Swap, reorder or remove exercises, add warm-ups automatically, add drop or failure sets, link supersets, set rest per exercise and open the plate calculator. PRs are called out the moment they happen. |
+| **Rest timer** | Starts when you tick a set, using that exercise's rest time. −15, +15 and Skip; vibration, a beep and an optional notification when it ends. The screen stays on during workouts. |
+| **Plan** | **Calendar** of past and planned sessions (move or log a day), **Workouts** to edit each day's exercises, sets and reps, and **Programs**: 28 coach-built programs with goal, level, equipment and time filters. Training blocks end with an optional easy week. |
+| **Progress** | **Strength** score per muscle against your level, **Volume** per week, **Lifts** with estimated 1RM, max weight and volume charts plus session history for each exercise, and **Awards**. Monthly recap card you can share. |
+| **Body** | **Nutrition** (manual entry or barcode scan with Open Food Facts), **Metrics** (bodyweight and measurements), progress **Photos** with side-by-side compare, and **Habits**. |
+| **Library** | 66 core exercises plus the public-domain free-exercise-db catalog, with search, muscle and equipment filters, a coach guide, muscles worked and your history per exercise. Custom exercises too. |
+| **Settings** | Profile, plan and schedule, training blocks, keep-screen-on and rest alerts, five themes, week start, language, **App tour**, JSON backup export and import, and catalog refresh. |
+
+### Offline-first
+
+- Forge is a Progressive Web App. A service worker (`sw.js`) caches the app shell on first visit, serves it from the network when it can and falls back to the cache when the network is slow (4 s) or gone.
+- All data (workouts, plan, nutrition, measurements, photos, settings) lives in IndexedDB on the device, with a localStorage fallback. Nothing is sent to a server, and there is no sign-in.
+- The exercise catalog is downloaded once and stored in IndexedDB; food lookups are the only feature that needs a connection.
+- Back up or move to a new phone with **Settings → Backup** (a JSON file that includes photos).
+
+### Typical workflow
+
+```
+Sign up → app tour → Today → (readiness check-in) → Start workout
+  → log set → tick → rest timer → next set … → Finish workout
+  → summary with PRs → Progress → Lifts to see the trend
+```
+
+---
+
+<a id="architecture"></a>
+
+## Architecture
+
+Zero build step: plain JavaScript files loaded by `index.html`, React 18 and htm from a CDN (no JSX, no bundler), Tailwind from its CDN with theme colours driven by CSS variables.
+
+| File | Role |
+| --- | --- |
+| `index.html` | Shell, theme variables for the five themes, global styles, script order |
+| `exercises.js` | 66 core exercises and catalog mapping |
+| `content.js` | Coach guides, 12 Academy lessons, 28 programs with goal, level and time metadata |
+| `logic.js` | Scoring, plan generator, program matching, recovery model, next-session targets, readiness, plate math, IndexedDB storage, catalog loader, backup |
+| `i18n.js` | Language state (`forge:lang`), `dir`/`lang` on `<html>`, and the DOM translator |
+| `he.js` | Hebrew dictionary (`HE`, `HE_RX` patterns) and the tour's Hebrew text (`HE_TOUR`) |
+| `ui.js` | Shared components: icons, sheets, back-button handling, muscle map, charts, rest timer, share card, themes |
+| `tour.js` | The app tour: steps, spotlight, keyboard and back-button handling, completion flag |
+| `app.js` | Screens and app state |
+| `sw.js` | Service worker (bump `V` on every change so installed copies update) |
+| `manifest.json`, `icon*.png`, `icon.svg` | Install metadata and icons |
+
+**Languages.** English is the default; Hebrew is an option on the welcome screen and in Settings → Look and feel. Choosing it sets `forge:lang`, reloads, and switches the page to `dir="rtl"`. The UI is written in English and `i18n.js` translates rendered text against `he.js`. The tour reads its own text from `tour.js` (English) and `HE_TOUR` (Hebrew), and has an EN / עב switch that reopens it on the same step.
+
+**Tour state.** `localStorage.gym_app_tutorial_completed = "1"` is set when the tour is finished or skipped, so it opens automatically only once. Workout data is stored separately and is never touched by the tour.
+
+**Storage keys.** IndexedDB `overload_db` and `overload:*` keys keep the app's earlier name so existing data keeps loading. Forge v1/v2 localStorage data is migrated on first launch.
+
+### Run locally
+
+```bash
+npx serve .
+```
+
+Open the printed address. Host the folder on any HTTPS static host (Vercel, Netlify, GitHub Pages) to install it on a phone. Production deploys from `main` to [forge-fitness-beryl-xi.vercel.app](https://forge-fitness-beryl-xi.vercel.app).
+
+Exercise catalog, instructions and demo images: [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (public domain). Competitor notes: [docs/competitor-comparison.md](docs/competitor-comparison.md).
 
 ## Copyright
+
 © 2026 Nir Amar. All rights reserved. Forge's name, logo, design, programs, content and code may not be copied or reused without written permission. See [LICENSE](LICENSE).
