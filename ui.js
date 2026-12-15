@@ -165,7 +165,6 @@ const restRing=(p,over,c='w-10 h-10')=>h`<svg viewBox="0 0 36 36" className=${c+
 const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 const Rest=React.memo(function Rest({end,total,set,up,open}){const[n,setN]=useState(Date.now());useEffect(()=>{const i=setInterval(()=>setN(Date.now()),250);return()=>clearInterval(i)},[]);
   const left=Math.ceil((end-n)/1000),over=left<=0,p=Math.max(0,Math.min(1,(end-n)/(total||1))),clock=mmss(Math.max(0,left));
-  useEffect(()=>{if(over){buzz([200,100,200]);beep();restNotify();const t=setTimeout(()=>set(0),1500);return()=>clearTimeout(t)}},[over]);
   const b='tap h-11 min-w-[44px] px-3 rounded-full bg-white/10 text-sm font-bold num';
   const label=h`<div className="text-[22px] font-extrabold tracking-tight leading-none num">${over?'Go':clock}</div><div className="text-[11px] text-mute">Rest</div>`;
   return h`<div className="fixed left-0 right-0 z-30 px-3 pointer-events-none" style=${{bottom:`calc(${up?132:70}px + env(safe-area-inset-bottom))`}}><div className="pop pointer-events-auto max-w-md mx-auto rounded-full bg-well/95 border border-line shadow-2xl flex items-center gap-2 pl-2 pr-1.5 py-1.5" style=${{backdropFilter:'blur(12px)',WebkitBackdropFilter:'blur(12px)'}}>

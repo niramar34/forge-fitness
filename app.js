@@ -609,9 +609,11 @@ function AvatarSheet({S,setS,close}){const p=S.profile,sp=pa=>setS(s=>({...s,pro
     <${Btn} c="w-full mb-2" on=${close}>Done<//><//>`}
 // ───────── What's new and Help ─────────
 // Bump APP_V with sw.js V. Add a NEWS entry for every version people should hear about; each person sees it once.
-const APP_V='4.13',SEEN_KEY='forge:seen';
+const APP_V='4.14',SEEN_KEY='forge:seen';
 const NEWS=[
- {v:'4.13',items:[
+ {v:'4.14',items:[
+  ['play','A new workout screen','One set at a time with big numbers. Tap a number to type it, or use − and +. Up next shows what is left, and tapping an exercise jumps to it. Prefer the full list? Tap List.'],
+  ['clock','Rest screen','Between sets: a big timer, the next set and the plates to load on each side of the bar. When rest ends, the next set comes up by itself.'],
   ['home','Leave a workout and come back','Tap the arrow at the top of a workout to go to Today or any other screen. The workout keeps running, and the bar at the bottom brings you back.'],
   ['gear','Two pink themes','Rose (dark with pink) and Blush (white with pink) in Settings → Look and feel. Turn on "Match my phone" to use a dark theme at night and a light one in the day.'],
   ['bolt','Shortcuts on the app icon','Press and hold the Forge icon to start today\'s workout, log food or log your weight (Android).'],
@@ -726,6 +728,93 @@ const ExCard=React.memo(function ExCard({e,ei,pv,tip,gp,gn,hasNext,act}){const x
         <button aria-label=${q.d?'Undo set':'Complete set'} onClick=${()=>act.done(ei,si)} className=${cls('tap h-11 rounded-xl flex items-center justify-center',q.d?'bg-ok text-onb':'bg-well text-dim')}><${Ic} n="check" s=${20} w=${3}/></button></div>`})}
       <div className="flex gap-2 flex-wrap mt-2"><button className=${chip+' bg-well'} onClick=${()=>act.upE(ei,{sets:[...e.sets,{...(e.sets.filter(q=>!q.wu).pop()||e.sets[e.sets.length-1]||{w:'',r:10,sec:30}),d:0,wu:0,rir:undefined}]})}>+ Set</button>${x.mode!=='time'&&h`<button className=${chip+' bg-well'} onClick=${()=>{const l=e.sets.filter(q=>!q.wu).pop()||{w:'',r:10};act.upE(ei,{sets:[...e.sets,{w:l.w?Math.max(0,r25(+l.w*.8)):l.w,r:l.r,d:0,wu:0,ty:'drop'}]})}}>+ Drop set</button>`}<button className=${chip+' bg-well num'} onClick=${()=>act.sheet({k:'rest',ei})}><${Ic} n="clock" s=${14}/> ${e.rest===0?'No rest timer':fmtRest(e.rest==null?defRest(x):e.rest)}</button>${x.mode==='wr'&&h`<button className=${chip+' bg-well'} onClick=${()=>act.warmup(ei)}>Auto warm-up</button>`}${isBarbell(x)&&h`<button className=${chip+' bg-well'} onClick=${()=>act.sheet({k:'plates',w:+(e.sets.find(q=>!q.wu&&!q.d)||e.sets[e.sets.length-1]||{}).w||60})}>Plates</button>`}${hasNext&&h`<button className=${cls(chip,gn?'bg-warn/15 text-warn':'bg-well')} onClick=${()=>act.link(ei)}>${gn?'Unlink superset':'Superset with next'}</button>`}</div></div>`});
 
+// ───────── Focus mode: one set at a time, and a full rest screen between sets ─────────
+// "List" shows every exercise at once (the original logger). The choice is kept on the phone.
+const WVIEW='forge:wview',wviewGet=()=>LSg(WVIEW)==='list'?'list':'focus';
+const r2=v=>Math.round(v*100)/100;
+const stepW=(x,g)=>{const t=eqT(x);return t==='barbell'?r2(2*Math.min(...g.plates)):t==='dumbbell'?(g.db||2):2.5};
+// First exercise, from k onwards (then from the top), that still has a set to do; -1 when all are done.
+const openFrom=(ex,k)=>{for(let j=0;j<ex.length;j++){const i=(k+j)%ex.length;if(ex[i].sets.some(q=>!q.d))return i}return -1};
+const setLabel=(e,si)=>{const q=e.sets[si];if(!q)return '';if(q.wu)return 'Warm-up';if(q.ty==='drop')return 'Drop set';if(q.ty==='fail')return 'Failure set';const w=e.sets.filter(t=>!t.wu);return 'Set '+(w.indexOf(q)+1)+' of '+w.length};
+const ViewToggle=({v,set})=>h`<div className="flex shrink-0 bg-well rounded-xl p-0.5 text-xs font-bold" role="group" aria-label="Workout view">${[['focus','Focus'],['list','List']].map(([k,l])=>h`<button key=${k} aria-pressed=${v===k} onClick=${()=>set(k)} className=${cls('tap px-3 min-h-[36px] rounded-[10px]',v===k?'bg-card text-fg shadow':'text-mute')}>${l}</button>`)}</div>`;
+const Elapsed=React.memo(function Elapsed({t,live,d,tot}){const[n,setN]=useState(Date.now());useEffect(()=>{if(!live)return;const i=setInterval(()=>setN(Date.now()),1000);return()=>clearInterval(i)},[live]);
+  const m=Math.max(0,Math.floor((n-t)/1000)),el=m>=3600?Math.floor(m/3600)+':'+String(Math.floor(m/60)%60).padStart(2,'0')+':'+String(m%60).padStart(2,'0'):mmss(m);
+  return h`<span className="num">${(live?el+' · ':'')+d+'/'+tot+' sets'}</span>`});
+// Big number you can type into (it selects itself), with small − / + for one step.
+function BigNum({v,set,step,unit,label,dec}){const fix=s=>String(s).replace(',','.').replace(dec?/[^\d.]/g:/\D/g,'');
+  return h`<div className="rounded-2xl bg-ink border border-line focus-within:border-brand p-2 text-center">
+    <input aria-label=${label} type="text" inputMode=${dec?'decimal':'numeric'} enterKeyHint="done" autoComplete="off" className="w-full bg-transparent text-center d text-[52px] leading-[1.05] outline-none num" value=${v==null?'':v} placeholder="0" onFocus=${ev=>ev.target.select()} onChange=${ev=>set(fix(ev.target.value))}/>
+    <div className="text-xs text-mute mb-2">${unit}</div>
+    <div className="flex justify-between gap-2" dir="ltr"><button aria-label=${label+': less'} className="tap w-12 h-10 rounded-xl bg-well text-mute text-xl font-bold" onClick=${()=>set(String(Math.max(0,r2((+v||0)-step))))}>−</button><button aria-label=${label+': more'} className="tap w-12 h-10 rounded-xl bg-well text-mute text-xl font-bold" onClick=${()=>set(String(r2((+v||0)+step)))}>+</button></div></div>`}
+// Barbell with the plates for one side drawn on both ends.
+function BarDraw({w,g}){const bar=g.bar||20,r=plates(w,bar,g.plates);if(!r.out.length)return null;const L=[];let x=118;
+  r.out.forEach((p,i)=>{const hh=34+p*3,ww=p>=10?16:p>=2.5?10:7;L.push({p,x:x-ww,ww,hh});x-=ww+2});
+  return h`<div className="mt-3" dir="ltr"><svg viewBox="0 0 330 110" className="w-full" role="img" aria-label=${'Each side: '+r.out.join(', ')+' kg'}><rect x="4" y="51" width="322" height="8" rx="4" fill="#7c818c"/><rect x="120" y="42" width="7" height="26" rx="2" fill="#a3a8b3"/><rect x="203" y="42" width="7" height="26" rx="2" fill="#a3a8b3"/>
+    ${L.map((q,i)=>h`<g key=${i}><rect x=${q.x} y=${55-q.hh/2} width=${q.ww} height=${q.hh} rx="4" fill=${PLC[q.p]||'#9CA3AF'} stroke=${TH.card} strokeWidth="1"/><rect x=${330-q.x-q.ww} y=${55-q.hh/2} width=${q.ww} height=${q.hh} rx="4" fill=${PLC[q.p]||'#9CA3AF'} stroke=${TH.card} strokeWidth="1"/></g>`)}</svg>
+    <div className="text-xs text-mute text-center mt-1" dir=${LANG==='he'?'rtl':'ltr'}><span>Bar</span> <span className="num">${bar+' kg'}</span> · <span>Each side</span> <span className="num ltr">${r.out.join(' + ')}</span>${r.left>0&&h` · <span className="text-warn">${r.left+' kg'}</span>`}</div></div>`}
+const RestBig=React.memo(function RestBig({end,total,set}){const[n,setN]=useState(Date.now());useEffect(()=>{const i=setInterval(()=>setN(Date.now()),250);return()=>clearInterval(i)},[]);
+  const left=Math.ceil((end-n)/1000),over=left<=0,p=Math.max(0,Math.min(1,(end-n)/(total||1)));const b='tap h-14 flex-1 rounded-2xl bg-well text-fg font-bold text-lg num';
+  return h`<div><div className="relative w-60 h-60 mx-auto mt-2"><div className="absolute inset-6 rounded-full" style=${{background:'radial-gradient(circle,rgb(var(--brand)/.16),rgb(var(--brand)/0) 70%)'}}></div>${restRing(over?1:p,over,'w-60 h-60')}
+      <div className="absolute inset-0 flex flex-col items-center justify-center" role="timer" aria-label=${over?'Rest over':'Rest '+mmss(Math.max(0,left))}><div className=${cls('d leading-none num',over?'text-ok text-[60px]':'text-[76px]')}>${over?'Go':mmss(left)}</div><div className="text-sm text-mute mt-1">Rest</div></div></div>
+    <div className="flex gap-2.5 mt-4"><button aria-label="Rest 15 seconds less" className=${b} onClick=${()=>set(end-15000,total)}><span className="ltr">−15</span></button><button className=${b+' !bg-pri text-onb !flex-[1.5]'} onClick=${()=>set(0)}>Skip rest</button><button aria-label="Rest 15 seconds more" className=${b} onClick=${()=>set(end+15000,total+15000)}><span className="ltr">+15</span></button></div></div>`});
+function MoreSheet({e,ei,n,act,close}){const x=X(e.id),row='tap w-full text-start rounded-xl bg-well px-4 py-3.5 mb-2 font-semibold flex items-center gap-3',go=f=>()=>{close();f()};
+  return h`<${Sheet} t=${x.n} x=${close}>
+    <button className=${row} onClick=${go(()=>act.upE(ei,{sets:[...e.sets,{...(e.sets.filter(q=>!q.wu).pop()||e.sets[e.sets.length-1]||{w:'',r:10,sec:30}),d:0,wu:0,rir:undefined}]}))}><${Ic} n="plus" s=${18}/>Add a set</button>
+    ${x.mode!=='time'&&h`<button className=${row} onClick=${go(()=>{const l=e.sets.filter(q=>!q.wu).pop()||{w:'',r:10};act.upE(ei,{sets:[...e.sets,{w:l.w?Math.max(0,r25(+l.w*.8)):l.w,r:l.r,d:0,wu:0,ty:'drop'}]})})}><${Ic} n="down" s=${18}/>Add a drop set</button>`}
+    <button className=${row} onClick=${go(()=>act.sheet({k:'rest',ei}))}><${Ic} n="clock" s=${18}/>Rest time <span className="ms-auto text-mute num">${e.rest===0?'Off':fmtRest(e.rest==null?defRest(x):e.rest)}</span></button>
+    <button className=${row} onClick=${go(()=>act.sheet({k:'ex',id:e.id}))}><${Ic} n="info" s=${18}/>How to do it</button>
+    <div className="grid grid-cols-2 gap-2"><button disabled=${ei===0} className=${row+' disabled:opacity-40'} onClick=${go(()=>act.mv(ei,-1))}><${Ic} n="up" s=${18}/>Move up</button><button disabled=${ei>=n-1} className=${row+' disabled:opacity-40'} onClick=${go(()=>act.mv(ei,1))}><${Ic} n="down" s=${18}/>Move down</button></div>
+    <button className=${row+' !text-bad'} onClick=${go(()=>act.remove(e))}><${Ic} n="x" s=${18}/>Remove exercise</button><//>`}
+function FocusView({A,act,rest,setRest,peek,setPeek,lastOf,notes,gym,finish,discard,minimise,view,setView,td}){
+  const[fi0,setFi]=useState(()=>Math.max(0,openFrom(A.ex,0))),[more,setMore]=useState(false);
+  const ei=A.ex[fi0]?fi0:Math.max(0,openFrom(A.ex,0)),e=A.ex[ei];
+  const d=A.ex.reduce((a,o)=>a+o.sets.filter(q=>q.d&&!q.wu).length,0),tot=A.ex.reduce((a,o)=>a+o.sets.filter(q=>!q.wu).length,0);
+  const go=k=>{setFi(k);setPeek(true);window.scrollTo({top:0,behavior:'smooth'})};
+  const head=h`<div className="flex items-center gap-2.5 mt-1"><button aria-label="Minimise workout" title="Minimise workout" className="tap w-11 h-11 shrink-0 rounded-full bg-well text-mute flex items-center justify-center" onClick=${minimise}><${Ic} n="down" s=${20}/></button>
+      <div className="flex-1 min-w-0"><h1 className="d text-[28px] leading-none truncate">${A.name}</h1><div className="text-xs text-mute mt-1">${A.date!==td?h`<span>Logging for</span> ${fmtDay(A.date)} · `:''}<${Elapsed} t=${A.t} live=${A.date===td} d=${d} tot=${tot}/></div></div>
+      <button className="tap h-11 px-4 rounded-full bg-card border border-line font-bold text-sm" onClick=${async()=>{if(d&&d<tot&&!await ask(d+' of '+tot+' working sets done.',{yes:'Finish',title:'Finish workout?'}))return;finish()}}>Finish</button></div>
+    <div className="flex gap-1.5 mt-3 mb-3" aria-hidden="true">${A.ex.map((o,k)=>{const ws=o.sets.filter(q=>!q.wu);if(!ws.length)return null;const cur=k===ei?ws.findIndex(q=>!q.d):-1;return h`<button key=${k} tabIndex="-1" onClick=${()=>go(k)} className="flex-1 flex gap-[3px] py-1.5">${ws.map((q,j)=>h`<i key=${j} className=${cls('flex-1 h-[5px] rounded-full',q.d?'bg-ok':j===cur?'bg-brand':'bg-well')}></i>`)}</button>`})}</div>`;
+  if(!e)return h`<div className="p-4">${head}<${ViewToggle} v=${view} set=${setView}/><${Btn} v="s" c="w-full mt-4" on=${()=>act.sheet({k:'add'})}><${Ic} n="plus" s=${18}/>Add exercise<//></div>`;
+  const x=X(e.id),timed=x.mode==='time',si=e.sets.findIndex(q=>!q.d),q=e.sets[si],pv=lastOf(e.id),past=pv.sets.filter(t=>!t.wu),top=past.reduce((b,t)=>!b||(+t.w||0)>(+b.w||0)||((+t.w||0)===(+b.w||0)&&(+t.r||0)>(+b.r||0))?t:b,null);
+  const after=(()=>{const k=openFrom(A.ex,ei+1);return k>=0&&k!==ei?k:-1})();
+  // Log the set, then move on: the next set here, the partner in a superset, or the next exercise with sets left.
+  const log=()=>{const ok=timed?+q.sec>0:+q.r>0&&(x.mode!=='wr'||+q.w>0);act.done(ei,si);if(!ok)return;
+    const ex=A.ex.map((o,k)=>k!==ei?o:{...o,sets:o.sets.map((t,j)=>j!==si?t:{...t,d:1})});
+    // An empty weight on the next set of this exercise takes the weight just lifted.
+    const ns=ex[ei].sets.findIndex(t=>!t.d);if(ns>=0&&!timed&&ex[ei].sets[ns].w===''&&!q.wu===!ex[ei].sets[ns].wu)act.upd(ei,ns,{w:q.w});
+    if(e.ss){const grp=ex.map((o,k)=>o.ss===e.ss?k:-1).filter(k=>k>=0),pos=grp.indexOf(ei);for(let j=1;j<=grp.length;j++){const k=grp[(pos+j)%grp.length];if(ex[k].sets.some(t=>!t.d)){setFi(k);return}}}
+    if(!ex[ei].sets.some(t=>!t.d)){const k=openFrom(ex,ei+1);if(k>=0)setFi(k)}};
+  const resting=rest.end>0&&!peek;
+  const nextCard=q&&h`<div className="rounded-3xl bg-card border border-line p-4 mt-4"><div className="flex gap-3 items-start"><div className="flex-1 min-w-0">
+      <div className="text-brand font-bold text-sm truncate"><span>Next</span>: ${x.n} · <span>${setLabel(e,si)}</span></div>
+      <button className="tap text-start mt-1" onClick=${()=>setPeek(true)}><span className="ltr d text-[44px] leading-none">${timed?q.sec+' s':(q.w||0)+' × '+q.r}</span>${!timed&&h` <span className="text-mute">${x.mode==='bw'?'+kg':'kg'}</span>`}
+        <span className="flex items-center gap-1 text-xs text-mute border border-dashed border-line rounded-lg px-2 py-0.5 mt-1.5 w-fit"><${Ic} n="edit" s=${12}/>Tap to change</span></button></div><${Thumb} x=${x} s=${56}/></div>
+    ${!timed&&isBarbell(x)&&+q.w>(gym.bar||20)&&h`<${BarDraw} w=${+q.w} g=${gym}/>`}</div>`;
+  const afterRow=after>=0&&h`<button className="tap w-full flex items-center gap-3 mt-2.5 rounded-2xl bg-card px-3 py-2.5 text-start" onClick=${()=>go(after)}><${Thumb} x=${X(A.ex[after].id)} s=${36}/><span className="flex-1 min-w-0 truncate text-sm"><span className="text-mute">After that</span> · <b>${X(A.ex[after].id).n}</b></span><span className="text-xs text-mute num">${A.ex[after].sets.filter(t=>!t.d&&!t.wu).length} <span>sets left</span></span></button>`;
+  if(resting)return h`<div className="p-4">${head}<${RestBig} end=${rest.end} total=${rest.total} set=${setRest}/>${nextCard}${afterRow}</div>`;
+  const tool=(ic,l,f,on)=>h`<button className=${cls('tap flex-1 min-w-0 flex flex-col items-center gap-1 py-2 rounded-xl text-[11px] font-semibold',on?'text-warn':'text-mute')} onClick=${f}><${Ic} n=${ic} s=${20}/>${l}</button>`;
+  const gn=!!e.ss&&ei<A.ex.length-1&&A.ex[ei+1].ss===e.ss;
+  return h`<div className="p-4">${head}
+    <div className="rounded-3xl p-3.5 border border-brand/25" style=${{background:'linear-gradient(160deg,rgb(var(--brand)/.14),rgb(var(--card)) 55%)'}}>
+      ${e.ss&&h`<div className="text-[11px] text-warn font-bold mb-2 flex items-center gap-1"><${Ic} n="link" s=${13}/>Superset · rest after the last exercise</div>`}
+      <div className="flex items-center gap-3"><button className="tap shrink-0" aria-label="How to do it" onClick=${()=>act.sheet({k:'ex',id:e.id})}><${Thumb} x=${x} s=${60}/></button><div className="flex-1 min-w-0"><div className="d text-[30px] leading-none break-words">${x.n}</div><div className="text-xs text-mute mt-1 truncate"><span>${MU[x.m]}</span>${top&&h` · <span>Last time</span> <span className="ltr num">${timed?top.sec+' s':(top.w||0)+' × '+top.r}</span>`}</div></div></div>
+      ${e.pc&&!timed?h`<div className="mt-3 rounded-xl bg-warn/10 px-3 py-2 text-sm flex gap-2 items-center"><span className="text-warn shrink-0"><${Ic} n="trophy" s=${16}/></span><span><b className="num">${'PR chance: '+e.pc.w+' kg × '+e.pc.r}</b> <span className="text-mute">Beats your best</span></span></div>`
+        :e.tg&&h`<div className="mt-3 rounded-xl bg-brand/10 px-3 py-2 text-sm flex gap-2 items-start"><span className="text-brand shrink-0 mt-0.5"><${Ic} n="up" s=${15} w=${2.5}/></span><span><b className="num">Target ${timed?e.tg.sec+' s':(e.tg.w?e.tg.w+' kg × ':'')+e.tg.r+' reps'}</b> <span className="text-mute">${e.tg.why}</span>${e.nb&&h`<span className="block font-semibold text-warn mt-0.5"><${Ic} n="trophy" s=${12}/> Hit this and it is a new best.</span>`}</span></div>`}
+      ${notes[e.id]&&h`<div className="text-xs text-warn mt-2">Note: ${notes[e.id]}</div>`}
+      ${e.sets.map((t,j)=>t.d?h`<div key=${j} className="mt-2 rounded-xl bg-ok/10 flex items-center gap-3 ps-3.5 pe-1.5 py-1.5"><button className="tap flex-1 flex items-center gap-3 text-start min-h-[40px]" onClick=${()=>act.sheet({k:'set',ei,si:j})}><span className=${cls('font-extrabold text-sm',t.wu?'text-warn':'text-ok')}>${t.wu?SETL[0]:t.ty==='drop'?SETL[1]:t.ty==='fail'?SETL[2]:e.sets.filter(z=>!z.wu).indexOf(t)+1}</span><span className="d text-[24px] leading-none ltr">${timed?t.sec+' s':(t.w||0)+' × '+t.r}</span>${!timed&&h`<span className="text-xs text-mute">${x.mode==='bw'?'+kg':'kg'}</span>`}</button><button aria-label="Undo set" className="tap w-11 h-11 rounded-xl bg-ok text-onb flex items-center justify-center" onClick=${()=>act.done(ei,j)}><${Ic} n="check" s=${20} w=${3}/></button></div>`:null)}
+      ${q?h`<div className="mt-3 rounded-2xl border-2 border-brand p-3">
+        <div className="text-brand font-bold text-sm mb-2">${setLabel(e,si)}</div>
+        ${timed?h`<${BigNum} v=${q.sec} set=${v=>act.upd(ei,si,{sec:v})} step=${5} unit="seconds" label="Seconds"/>`:h`<div className="grid grid-cols-2 gap-2.5"><${BigNum} v=${q.w} set=${v=>act.upd(ei,si,{w:v})} step=${stepW(x,gym)} unit=${x.mode==='bw'?'+kg':'kg'} label="Weight" dec/><${BigNum} v=${q.r} set=${v=>act.upd(ei,si,{r:v})} step=${1} unit="reps" label="Reps"/></div>`}
+        <button className="tap w-full mt-3 h-14 rounded-2xl bg-pri text-onb font-extrabold text-lg flex items-center justify-center gap-2 btn-glow" onClick=${log}><${Ic} n="check" s=${22} w=${3}/>Log set</button></div>`
+      :h`<div className="mt-3 rounded-2xl bg-ok/10 p-4 text-center"><div className="font-bold text-ok mb-2">Exercise done</div>${after>=0?h`<${Btn} c="w-full" on=${()=>go(after)}>Next exercise<//>`:h`<${Btn} v="ok" c="w-full" on=${finish}>Finish workout<//>`}</div>`}
+      <div className="flex mt-2">${x.mode==='wr'&&tool('flame','Warm-up',()=>act.warmup(ei))}${isBarbell(x)&&tool('gear','Plates',()=>act.sheet({k:'plates',w:+((q&&q.w)||(e.sets.find(t=>!t.wu)||{}).w)||60}))}${tool('swap','Swap',()=>act.sheet({k:'busy',ei}))}${ei<A.ex.length-1&&tool('link',gn?'Unlink':'Superset',()=>act.link(ei),gn)}${tool('dots','More',()=>setMore(true))}</div></div>
+    <div className="flex items-center justify-between mt-5 mb-2 px-1"><span className="text-sm font-bold text-mute">Up next</span><${ViewToggle} v=${view} set=${setView}/></div>
+    ${A.ex.map((o,k)=>({o,k})).filter(z=>z.k!==ei).sort((a,b)=>(a.o.sets.every(t=>t.d))-(b.o.sets.every(t=>t.d))||((a.k-ei+A.ex.length)%A.ex.length)-((b.k-ei+A.ex.length)%A.ex.length)).map(({o,k})=>{const ox=X(o.id),left=o.sets.filter(t=>!t.d&&!t.wu).length,fw=(o.sets.find(t=>!t.d&&!t.wu)||{}).w;
+      return h`<button key=${k} className="tap w-full flex items-center gap-3 mb-2 rounded-2xl bg-card px-3 py-2.5 text-start" onClick=${()=>go(k)}><${Thumb} x=${ox} s=${44}/><span className="flex-1 min-w-0"><b className="block truncate">${ox.n}</b><span className="text-xs text-mute">${left?h`<span className="num">${left}</span> <span>sets left</span>${fw&&ox.mode!=='time'?h` · <span className="num">${fw+' kg'}</span>`:''}`:h`<span className="text-ok">Completed</span>`}</span></span>${!left&&h`<span className="text-ok"><${Ic} n="check" s=${18} w=${3}/></span>`}</button>`})}
+    <${Btn} v="s" c="w-full mt-1" on=${()=>act.sheet({k:'add'})}><${Ic} n="plus" s=${18}/>Add exercise<//>
+    <button className="tap w-full mt-3 py-3 text-sm font-semibold text-mute" onClick=${discard}>Discard workout</button>
+    ${more&&h`<${MoreSheet} e=${e} ei=${ei} n=${A.ex.length} act=${act} close=${()=>setMore(false)}/>`}</div>`}
+
 // ───────── Station busy: do it later or swap to one of 3 alternatives ─────────
 function BusySheet({S,e,alts,isLast,later,pick,more,close}){const o=X(e.id),g=gymOf(S.profile),best=useMemo(()=>bestMap(S.sessions,S.profile.bw),[S.sessions]);
   const e1o=Math.max(best[o.id]||0,...e.sets.filter(q=>!q.wu&&+q.w>0&&+q.r>0).map(q=>e1(+q.w,+q.r)));
@@ -751,10 +840,15 @@ function App({init}){
   const[pv,setPv]=useState(null);const tabs=useRef(['home']);const setTab=t=>{setPv(null);const a=tabs.current;if(a[a.length-1]===t)return;tabs.current=t==='home'?['home']:[...a,t].slice(-12);setTab0(t)};
   // The workout screen can be minimised: Today and every other screen show a bar that brings it back.
   const[wv,setWv]=useState(true),wvY=useRef(0);
+  // Focus or list view of the workout, and whether the rest screen is set aside to look at the next set.
+  const[wvw,setWvw]=useState(wviewGet),[peek,setPeek]=useState(false);const setView=v=>{LSs(WVIEW,v);setWvw(v);window.scrollTo(0,0)};
+  // Rest is over: buzz and beep, then clear the timer (the focus screen goes back to the next set).
+  useEffect(()=>{const end=rest.end;if(!end)return;let t2;const t1=setTimeout(()=>{buzz([200,100,200]);beep();restNotify();t2=setTimeout(()=>setRest(r=>r.end===end?{end:0,total:0}:r),1500)},Math.max(0,end-Date.now()));return()=>{clearTimeout(t1);clearTimeout(t2)}},[rest.end]);
   useBack(()=>setWv(false),tab==='home'&&wv&&!!S.active&&!redo&&!!S.profile);
   // Rest popup: when you come back while resting, or rest ended while Forge was in the background or closed.
   const[pop,setPop]=useState(()=>{const r=savedRest();return init&&init.active&&r&&r.end<=Date.now()&&Date.now()-r.end<6e5?r:null});
   useEffect(()=>{if(!S.active)setPop(null)},[!!S.active]);
+  const rsNow=!!S.active&&tab==='home'&&wv&&wvw==='focus'&&!peek&&rest.end>0;useEffect(()=>{if(rsNow&&pop)setPop(null)},[rsNow,!!pop]);
   useEffect(()=>{try{rest.end?localStorage.setItem(REST_KEY,JSON.stringify(rest)):localStorage.removeItem(REST_KEY)}catch(e){}},[rest]);
   const restNow=useRef(rest);restNow.current=rest;const hidRest=useRef(null);
   useEffect(()=>{const f=()=>{const r=restNow.current;if(document.visibilityState==='hidden'){hidRest.current=r.end>0?r:null;restSchedule(r.end)}else{restCancel();const r0=hidRest.current;hidRest.current=null;if(r0)setPop(r0)}};
@@ -818,7 +912,7 @@ function App({init}){
   // Station busy: move the exercise to the end (it leaves any superset).
   const later=ei=>{setA(a=>{const x=[...a.ex],[e]=x.splice(ei,1);x.push({...e,ss:undefined});const c={};x.forEach(q=>{if(q.ss)c[q.ss]=(c[q.ss]||0)+1});return{...a,ex:x.map(q=>q.ss&&c[q.ss]<2?{...q,ss:undefined}:q)}});setSheet(null);note('Moved to the end of the workout')};
   const warmup=ei=>{const e=A.ex[ei],x=X(e.id),w=+(e.sets.find(q=>!q.wu)||{}).w;if(x.mode!=='wr'||!(w>0))return note('Enter your first working weight first');upE(ei,{sets:[...warm(w),...e.sets.filter(q=>!q.wu)]});note('Added 3 warm-up sets')};
-  const startRest=ms=>{if(ms>0)setRest({end:Date.now()+ms,total:ms})};
+  const startRest=ms=>{if(ms>0){setPeek(false);setRest({end:Date.now()+ms,total:ms})}};
   const done=(ei,si)=>{const e=A.ex[ei],q=e.sets[si],x=X(e.id);
     if(!q.d){audio();if(x.mode==='time'){if(!(+q.sec>0))return note('Enter the time in seconds')}else if(!(+q.r>0)||(x.mode==='wr'&&!(+q.w>0)))return note('Enter weight and reps first');
       if(!q.wu&&x.mode!=='time'){const v=e1(+q.w+x.f*bw,+q.r),prev=bestMap(S.sessions,bw)[e.id]||0,cur=Math.max(0,...e.sets.filter(s=>s.d&&!s.wu).map(s=>e1(+s.w+x.f*bw,+s.r)));if(prev&&v>prev&&v>cur){note('New PR on '+x.n+': est. 1RM '+Math.round(v)+' kg');buzz([80,60,80])}}
@@ -844,10 +938,11 @@ function App({init}){
   // Shortcuts on the app icon (manifest "shortcuts") open Forge with ?go=workout|food|weigh.
   scFn.current=g=>{if(g==='workout'){if(A)return openW();const te=S.sched[td];if(te&&S.plan[te.d]&&!S.sessions.some(s=>dk(s.date)===td))return start(te.d);note('No workout planned today. Pick one below.')}
     else if(g==='food'){setTab('body');setSheet({k:'food'})}else if(g==='weigh'){setTab('body');setPv('met')}};
-  const logger=A&&h`<div className="p-4"><div className="flex items-start justify-between gap-2 mb-1 mt-1"><button aria-label="Minimise workout" title="Minimise workout" className="tap w-11 h-11 -ml-1 shrink-0 rounded-full bg-well text-mute flex items-center justify-center" onClick=${()=>{wvY.current=window.scrollY;setWv(false);window.scrollTo(0,0);minTip()}}><${Ic} n="down" s=${20}/></button><div className="flex-1 min-w-0"><div className="text-xs text-brand font-semibold flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-brand animate-pulse"></span>${A.date!==td?'Logging for '+fmtDay(A.date):'In progress'}</div><h1 className="d text-[30px] leading-tight">${A.name}</h1></div><button className="tap text-mute text-sm font-semibold px-3 min-h-[40px] -mr-2 rounded-lg" onClick=${discard}>Discard</button></div>
-    <div className="text-xs text-mute mb-4 num">${A.ex.length} exercises · ${A.ex.reduce((a,e)=>a+e.sets.filter(q=>q.d&&!q.wu).length,0)} of ${A.ex.reduce((a,e)=>a+e.sets.filter(q=>!q.wu).length,0)} working sets done</div>
+  const minimise=()=>{wvY.current=window.scrollY;setWv(false);window.scrollTo(0,0);minTip()};
+  const logger=A&&(wvw==='focus'?h`<${FocusView} A=${A} act=${act} rest=${rest} setRest=${setRestT} peek=${peek} setPeek=${setPeek} lastOf=${lastOf} notes=${S.notes} gym=${gymOf(S.profile)} finish=${finish} discard=${discard} minimise=${minimise} view=${wvw} setView=${setView} td=${td}/>`:h`<div className="p-4"><div className="flex items-start justify-between gap-2 mb-1 mt-1"><button aria-label="Minimise workout" title="Minimise workout" className="tap w-11 h-11 -ml-1 shrink-0 rounded-full bg-well text-mute flex items-center justify-center" onClick=${minimise}><${Ic} n="down" s=${20}/></button><div className="flex-1 min-w-0"><div className="text-xs text-brand font-semibold flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-brand animate-pulse"></span>${A.date!==td?'Logging for '+fmtDay(A.date):'In progress'}</div><h1 className="d text-[30px] leading-tight">${A.name}</h1></div><button className="tap text-mute text-sm font-semibold px-3 min-h-[40px] -mr-2 rounded-lg" onClick=${discard}>Discard</button></div>
+    <div className="flex justify-end mb-2"><${ViewToggle} v=${wvw} set=${setView}/></div><div className="text-xs text-mute mb-4 num">${A.ex.length} exercises · ${A.ex.reduce((a,e)=>a+e.sets.filter(q=>q.d&&!q.wu).length,0)} of ${A.ex.reduce((a,e)=>a+e.sets.filter(q=>!q.wu).length,0)} working sets done</div>
     ${A.ex.map((e,ei)=>h`<${ExCard} key=${e.id+'-'+ei} e=${e} ei=${ei} pv=${lastOf(e.id)} tip=${S.notes[e.id]} gp=${!!e.ss&&ei>0&&A.ex[ei-1].ss===e.ss} gn=${!!e.ss&&ei<A.ex.length-1&&A.ex[ei+1].ss===e.ss} hasNext=${ei<A.ex.length-1} act=${act}/>`)}
-    <${Btn} v="s" c="w-full mt-1" on=${()=>setSheet({k:'add'})}><${Ic} n="plus" s=${18}/>Add exercise<//><${Btn} v="ok" c="w-full mt-2 !py-4 text-lg" on=${finish}>Finish workout<//></div>`;
+    <${Btn} v="s" c="w-full mt-1" on=${()=>setSheet({k:'add'})}><${Ic} n="plus" s=${18}/>Add exercise<//><${Btn} v="ok" c="w-full mt-2 !py-4 text-lg" on=${finish}>Finish workout<//></div>`);
 
   const inW=id=>A&&A.ex.some(e=>e.id===id),okEq=x=>ALLOW[S.profile.equip].includes(x.e);
   const sh=sheet,close=()=>setSheet(null);
@@ -861,7 +956,7 @@ function App({init}){
   const NAVT=[['home','Today','home'],['plan','Plan','cal'],['prog','Progress','chart'],['body','Body','body'],['lib','Library','book']];
   const view=tab==='pf'?h`<${Profile} ...${ctx} rebuild=${()=>setRedo(true)} regoal=${g=>{setS(s=>({...s,profile:{...s.profile,goal:g}}));setRedo(true)}} programs=${()=>{setTab('plan');setPv('pg')}} back=${()=>setTab('home')}/>`:tab==='me'?h`<${Settings} ...${ctx} tour=${openTour} rebuild=${()=>setRedo(true)} programs=${()=>{setTab('plan');setPv('pg')}} back=${()=>setTab('home')} cat=${cat} retry=${retry}/>`:tab==='home'?(wv&&logger||h`<${Home} ...${ctx} start=${start} go=${setTab} tour=${openTour} resume=${openW}/>`):tab==='plan'?h`<${Plan} key=${pv||'p'} v0=${pv} ...${ctx}/>`:tab==='prog'?h`<${Progress} S=${S} go=${setTab} sheet=${setSheet}/>`:tab==='body'?h`<${Body} key=${pv||'b'} v0=${pv} ...${ctx} rebuild=${g=>{setS(s=>({...s,profile:{...s.profile,goal:g}}));setRedo(true)}}/>`:h`<${Library} S=${S} sheet=${setSheet} cat=${cat} retry=${retry}/>`;
   const setRow=sh&&sh.k==='set'&&A&&A.ex[sh.ei]&&A.ex[sh.ei].sets[sh.si];
-  const bar=!!A&&!(tab==='home'&&wv)&&tour==null;
+  const bar=!!A&&!(tab==='home'&&wv)&&tour==null,restScreen=!!A&&tab==='home'&&wv&&wvw==='focus'&&!peek&&rest.end>0;
   return h`<div className="max-w-md mx-auto min-h-screen" style=${{paddingBottom:`calc(${bar?212:150}px + env(safe-area-inset-bottom))`}}>${view}
     ${sh&&sh.k==='busy'&&A&&A.ex[sh.ei]&&h`<${BusySheet} S=${S} e=${A.ex[sh.ei]} isLast=${sh.ei===A.ex.length-1} alts=${quickAlts(X(A.ex[sh.ei].id),{inW,okEq,g:gym,done:doneIds})} later=${()=>later(sh.ei)} pick=${id=>swap(sh.ei,id,'day')} more=${()=>setSheet({k:'swap',ei:sh.ei})} close=${close}/>`}
     ${sh&&sh.k==='swap'&&A&&A.ex[sh.ei]&&h`<${Picker} t=${'Swap: '+MU[X(A.ex[sh.ei].id).m]} close=${close} scope=${scope} setScope=${setScope} scopes=${scopesFor(A.ex[sh.ei].id,'swap')} pick=${id=>swap(sh.ei,id,scope)} list=${swapList()}/>`}
@@ -900,8 +995,8 @@ function App({init}){
     ${tour!=null&&h`<${Tour} key=${'tour'+tour} start=${tour} close=${()=>setTour(null)}/>`}
     ${toast&&h`<div className="pop fixed left-4 right-4 z-[70] max-w-md mx-auto bg-fg text-ink rounded-2xl px-4 py-3 font-semibold shadow-2xl" style=${{top:'calc(12px + env(safe-area-inset-top))'}} role="status">${toast}</div>`}
     ${bar&&h`<${WorkoutBar} name=${A.name} t=${A.t} live=${A.date===td} d=${A.ex.reduce((a,e)=>a+e.sets.filter(q=>q.d&&!q.wu).length,0)} tot=${A.ex.reduce((a,e)=>a+e.sets.filter(q=>!q.wu).length,0)} open=${openW}/>`}
-    ${rest.end>0&&h`<${Rest} end=${rest.end} total=${rest.total} set=${setRestT} up=${bar} open=${bar?openW:null}/>`}
-    ${pop&&A&&tour==null&&h`<${RestPop} end=${rest.end||pop.end} total=${rest.end?rest.total:pop.total} live=${rest.end>0} set=${setRestT} open=${openW} close=${()=>setPop(null)} note=${note}/>`}
+    ${rest.end>0&&!restScreen&&h`<${Rest} end=${rest.end} total=${rest.total} set=${setRestT} up=${bar} open=${bar?openW:null}/>`}
+    ${pop&&A&&tour==null&&!restScreen&&h`<${RestPop} end=${rest.end||pop.end} total=${rest.end?rest.total:pop.total} live=${rest.end>0} set=${setRestT} open=${openW} close=${()=>setPop(null)} note=${note}/>`}
     <nav className="navpad fixed bottom-0 left-0 right-0 z-40 bg-ink/90 border-t border-line" style=${{backdropFilter:'blur(16px)',WebkitBackdropFilter:'blur(16px)'}}><div className="max-w-md mx-auto grid grid-cols-5">${NAVT.map(t=>{const on=tab===t[0]||(t[0]==='home'&&(tab==='me'||tab==='pf'));return h`<button key=${t[0]} data-tour=${'nav-'+t[0]} aria-current=${on?'page':undefined} onClick=${()=>setTab(t[0])} className=${cls('tap pt-2 pb-1.5 text-[11px] font-semibold flex flex-col items-center gap-0.5 relative',on?'text-brand':'text-dim')}><${Ic} n=${t[2]} s=${23} w=${on?2.3:1.8}/>${t[1]}${t[0]==='home'&&A&&h`<span className="absolute top-1.5 right-[30%] w-2 h-2 rounded-full bg-ok"></span>`}</button>`})}</div></nav></div>`;
 }
 
