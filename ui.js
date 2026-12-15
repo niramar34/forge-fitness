@@ -17,6 +17,8 @@ const THEMES={
  ocean:{n:'Ocean',brand:'#3B82F6',rgb:'59,130,246',ink:'#0B0F17',card:'#131A26',well:'#1B2433',fg:'#E8EDF5',mute:'#8A96A8',dim:'#808DA1',base:'#1E2838',track:'#283244',grid:'rgba(255,255,255,.08)',dark:1},
  lime:{n:'Volt',brand:'#B8F23A',rgb:'184,242,58',ink:'#0B0C0A',card:'#151713',well:'#1D201B',fg:'#F0F3EB',mute:'#9BA294',dim:'#848C7D',base:'#252922',track:'#2B3027',grid:'rgba(255,255,255,.07)',dark:1},
  violet:{n:'Violet',brand:'#A78BFA',rgb:'167,139,250',ink:'#0E0B14',card:'#17131F',well:'#201B2B',fg:'#F0EDF7',mute:'#A098B4',dim:'#8A829E',base:'#2A2436',track:'#302A3D',grid:'rgba(255,255,255,.07)',dark:1},
+ rose:{n:'Rose',brand:'#FF4F9A',rgb:'255,79,154',ink:'#100B0E',card:'#1C141A',well:'#261C23',fg:'#F7EEF3',mute:'#AE9BA7',dim:'#94838E',base:'#2E2229',track:'#352832',grid:'rgba(255,255,255,.07)',dark:1},
+ blush:{n:'Blush',brand:'#E63E8C',rgb:'230,62,140',ink:'#FFF5F8',card:'#FFFFFF',well:'#FBE7EE',fg:'#1F1218',mute:'#6E5562',dim:'#7D6571',base:'#F2D5E0',track:'#F6DEE7',grid:'rgba(0,0,0,.08)',dark:0},
  light:{n:'Light',brand:'#F05A24',rgb:'240,90,36',ink:'#F6F5F2',card:'#FFFFFF',well:'#ECEAE5',fg:'#17181C',mute:'#585D6A',dim:'#686D7A',base:'#DAD7D0',track:'#E2DFD8',grid:'rgba(0,0,0,.08)',dark:0}};
 let TH=THEMES[(()=>{try{return localStorage.getItem('forge:theme')}catch(e){}})()]||THEMES.ember;
 function setTheme(k){TH=THEMES[k]||THEMES.ember;document.documentElement.dataset.theme=THEMES[k]?k:'ember';try{localStorage.setItem('forge:theme',k)}catch(e){}const m=document.querySelector('meta[name=theme-color]');m&&m.setAttribute('content',TH.ink)}
