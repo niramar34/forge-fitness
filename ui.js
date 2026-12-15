@@ -154,7 +154,10 @@ function Player({x}){const fr=(x.img||[]).map(imgUrl);const[i,setI]=useState(0),
 // background time at all, so the rest popup shows the moment you come back instead.
 const notifyOn=()=>{try{return 'Notification' in window&&Notification.permission==='granted'&&localStorage.getItem('forge:restNotify')!=='0'}catch(e){return false}};
 const swRest=m=>{try{const c=navigator.serviceWorker&&navigator.serviceWorker.controller;if(!c)return false;c.postMessage(m);return true}catch(e){return false}};
-function restSchedule(end){if(!end||end<=Date.now()||!notifyOn())return false;return swRest({t:'rest',end,title:T('Rest is over'),body:T('Time for your next set')})}
+function restSchedule(end){if(!end||end<=Date.now()||!notifyOn())return false;return swRest({t:'rest',end,lang:LOCALE(),title:T('Rest is over'),body:T('Time for your next set'),live:T('Rest · {t} left'),ends:T('Ends at {c}')})}
+// The first time a rest starts (a tap, so the browser allows it), ask once to allow notifications.
+function askNotifyOnce(){try{if(!('Notification' in window)||Notification.permission!=='default'||localStorage.getItem('forge:restNotify')==='0'||localStorage.getItem('forge:notifAsked'))return;
+  localStorage.setItem('forge:notifAsked','1');Notification.requestPermission().then(r=>{if(r==='granted'){localStorage.setItem('forge:restNotify','1');window.forgeNote&&forgeNote(T('Rest alerts are on'))}})}catch(e){}}
 const restCancel=()=>swRest({t:'rest-cancel'});
 // Fallback when no service worker controls the page (first visit): notify from the page if it still runs.
 function restNotify(){try{if(document.visibilityState==='visible'||!notifyOn()||(navigator.serviceWorker&&navigator.serviceWorker.controller))return;
