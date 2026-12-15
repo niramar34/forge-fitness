@@ -609,14 +609,15 @@ function AvatarSheet({S,setS,close}){const p=S.profile,sp=pa=>setS(s=>({...s,pro
     <${Btn} c="w-full mb-2" on=${close}>Done<//><//>`}
 // ───────── What's new and Help ─────────
 // Bump APP_V with sw.js V. Add a NEWS entry for every version people should hear about; each person sees it once.
-const APP_V='4.14',SEEN_KEY='forge:seen';
+const APP_V='4.15',SEEN_KEY='forge:seen';
 const NEWS=[
- {v:'4.14',items:[
+ {v:'4.15',items:[
   ['play','A new workout screen','One set at a time with big numbers. Tap a number to type it, or use − and +. Up next shows what is left, and tapping an exercise jumps to it. Prefer the full list? Tap List.'],
   ['clock','Rest screen','Between sets: a big timer, the next set and the plates to load on each side of the bar. When rest ends, the next set comes up by itself.'],
   ['home','Leave a workout and come back','Tap the arrow at the top of a workout to go to Today or any other screen. The workout keeps running, and the bar at the bottom brings you back.'],
   ['gear','Two pink themes','Rose (dark with pink) and Blush (white with pink) in Settings → Look and feel. Turn on "Match my phone" to use a dark theme at night and a light one in the day.'],
   ['bolt','Shortcuts on the app icon','Press and hold the Forge icon to start today\'s workout, log food or log your weight (Android).'],
+  ['clock','Rest timer in your notifications','Leave the app while resting and the time left shows in your notifications, then it buzzes when rest is over (Android). Allow notifications when Forge asks.'],
   ['clock','Rest timer when you leave the app','Come back to Forge and a popup shows your rest time, or that rest is over. Turn on notifications to be told when rest ends (Android, and iPhone when it allows).']]},
  {v:'4.12',items:[
   ['trophy','PR chance','On a good day (readiness 70+, or reps in reserve last time) an exercise shows how many reps on your last set would beat your best. Targets that are a new best get a trophy. Logging reps in reserve also tunes your next targets.'],
@@ -912,7 +913,7 @@ function App({init}){
   // Station busy: move the exercise to the end (it leaves any superset).
   const later=ei=>{setA(a=>{const x=[...a.ex],[e]=x.splice(ei,1);x.push({...e,ss:undefined});const c={};x.forEach(q=>{if(q.ss)c[q.ss]=(c[q.ss]||0)+1});return{...a,ex:x.map(q=>q.ss&&c[q.ss]<2?{...q,ss:undefined}:q)}});setSheet(null);note('Moved to the end of the workout')};
   const warmup=ei=>{const e=A.ex[ei],x=X(e.id),w=+(e.sets.find(q=>!q.wu)||{}).w;if(x.mode!=='wr'||!(w>0))return note('Enter your first working weight first');upE(ei,{sets:[...warm(w),...e.sets.filter(q=>!q.wu)]});note('Added 3 warm-up sets')};
-  const startRest=ms=>{if(ms>0){setPeek(false);setRest({end:Date.now()+ms,total:ms})}};
+  const startRest=ms=>{if(ms>0){setPeek(false);setRest({end:Date.now()+ms,total:ms});askNotifyOnce()}};
   const done=(ei,si)=>{const e=A.ex[ei],q=e.sets[si],x=X(e.id);
     if(!q.d){audio();if(x.mode==='time'){if(!(+q.sec>0))return note('Enter the time in seconds')}else if(!(+q.r>0)||(x.mode==='wr'&&!(+q.w>0)))return note('Enter weight and reps first');
       if(!q.wu&&x.mode!=='time'){const v=e1(+q.w+x.f*bw,+q.r),prev=bestMap(S.sessions,bw)[e.id]||0,cur=Math.max(0,...e.sets.filter(s=>s.d&&!s.wu).map(s=>e1(+s.w+x.f*bw,+s.r)));if(prev&&v>prev&&v>cur){note('New PR on '+x.n+': est. 1RM '+Math.round(v)+' kg');buzz([80,60,80])}}
