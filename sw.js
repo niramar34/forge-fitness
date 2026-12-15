@@ -1,5 +1,5 @@
 // Forge © 2026 Nir Amar. All rights reserved. Unauthorised copying or reuse is prohibited.
-const V='forge-v4.15',RT='overload-rt-v3',APP=['./','index.html','tzameret.json','exercises.js','content.js','logic.js','i18n.js','he.js','ui.js','tour.js','app.js','manifest.json','icon-192.png','icon-512.png','apple-touch-icon.png','icon.svg','icon-maskable-512.png'];
+const V='forge-v4.16',RT='overload-rt-v3',APP=['./','index.html','tzameret.json','exercises.js','content.js','logic.js','i18n.js','he.js','ui.js','tour.js','app.js','manifest.json','icon-192.png','icon-512.png','apple-touch-icon.png','icon.svg','icon-maskable-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(APP)));self.skipWaiting()});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V&&x!==RT).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);
@@ -13,7 +13,7 @@ self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;c
 // Tapping the "rest is over" notification brings the app back to the front.
 self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(cs=>{const c=cs.find(x=>'focus' in x);return c?c.focus():self.clients.openWindow('./')}))});
 // Rest timer while the app is in the background. The page sends the end time when it leaves the screen. A silent
-// notification shows the time left and updates every 10 s; when rest ends it is replaced by an alert that buzzes.
+// notification shows the time left and updates every second; when rest ends it is replaced by an alert that buzzes.
 // Waiting inside waitUntil keeps this worker running (Chrome allows up to 5 minutes). Coming back closes it.
 // iPhone gives web apps no background time, so there the alert may never come and the app shows a popup on return.
 let restJob=null;
@@ -28,5 +28,5 @@ self.addEventListener('message',e=>{const d=e.data||{};if(d.t!=='rest'&&d.t!=='r
   const show=()=>{if(!live)return;const left=Math.ceil((end-Date.now())/1000);
     if(left<=0){live=false;restJob=null;anyVisible().then(v=>v?clearRest():self.registration.showNotification(d.title||'Rest is over',{body:d.body||'',tag:restTag,renotify:true,requireInteraction:true,vibrate:[200,100,200,100,200],...restIcon})).catch(()=>{}).then(fin);return}
     anyVisible().then(v=>v?null:self.registration.showNotification((d.live||'Rest · {t} left').replace('{t}',mmss(left)),{body:(d.ends||'Ends at {c}').replace('{c}',at),tag:restTag,silent:true,renotify:false,...restIcon})).catch(()=>{});
-    id=setTimeout(show,Math.min(left*1000,(left%10||10)*1000))};
+    id=setTimeout(show,Math.max(50,end-(left-1)*1000-Date.now()+30))};
   show();e.waitUntil(wait)});
