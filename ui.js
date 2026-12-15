@@ -135,17 +135,53 @@ function Player({x}){const fr=(x.img||[]).map(imgUrl);const[i,setI]=useState(0),
   <a href=${yt} target="_blank" rel="noopener noreferrer" className="tap mt-3 w-full rounded-xl px-4 py-3 font-semibold bg-well text-fg flex items-center justify-center gap-2"><${Ic} n="video" s=${18}/>Watch video tutorial</a></div>`}
 
 // ───────── Floating rest timer pill ─────────
-// When the app is in the background, a notification tells you rest is over (needs permission, asked in Settings).
-function restNotify(){try{if(document.visibilityState==='visible'||!('Notification' in window)||Notification.permission!=='granted'||localStorage.getItem('forge:restNotify')==='0')return;
+// When the app is in the background, a notification tells you rest is over (needs permission, asked in Settings or on the rest popup).
+// Pages are paused in the background, so the service worker keeps the timer (Android). On iPhone a web app gets no
+// background time at all, so the rest popup shows the moment you come back instead.
+const notifyOn=()=>{try{return 'Notification' in window&&Notification.permission==='granted'&&localStorage.getItem('forge:restNotify')!=='0'}catch(e){return false}};
+const swRest=m=>{try{const c=navigator.serviceWorker&&navigator.serviceWorker.controller;if(!c)return false;c.postMessage(m);return true}catch(e){return false}};
+function restSchedule(end){if(!end||end<=Date.now()||!notifyOn())return false;return swRest({t:'rest',end,title:T('Rest is over'),body:T('Time for your next set')})}
+const restCancel=()=>swRest({t:'rest-cancel'});
+// Fallback when no service worker controls the page (first visit): notify from the page if it still runs.
+function restNotify(){try{if(document.visibilityState==='visible'||!notifyOn()||(navigator.serviceWorker&&navigator.serviceWorker.controller))return;
   navigator.serviceWorker&&navigator.serviceWorker.ready.then(r=>r.showNotification(T('Rest is over'),{body:T('Time for your next set'),tag:'forge-rest',renotify:true,vibrate:[200,100,200],icon:'icon-192.png',badge:'icon-192.png'}))}catch(e){}}
-const Rest=React.memo(function Rest({end,total,set}){const[n,setN]=useState(Date.now());useEffect(()=>{const i=setInterval(()=>setN(Date.now()),250);return()=>clearInterval(i)},[]);
-  const left=Math.ceil((end-n)/1000),over=left<=0,p=Math.max(0,Math.min(1,(end-n)/(total||1))),clock=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const standalone=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}};
+const restRing=(p,over,c='w-10 h-10')=>h`<svg viewBox="0 0 36 36" className=${c+' shrink-0'} aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke=${TH.grid} strokeWidth="3.5"/><circle cx="18" cy="18" r="15" fill="none" stroke=${over?'#22C55E':TH.brand} strokeWidth="3.5" strokeLinecap="round" strokeDasharray="94.2" strokeDashoffset=${94.2*(1-p)} transform="rotate(-90 18 18)"/></svg>`;
+const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+const Rest=React.memo(function Rest({end,total,set,up,open}){const[n,setN]=useState(Date.now());useEffect(()=>{const i=setInterval(()=>setN(Date.now()),250);return()=>clearInterval(i)},[]);
+  const left=Math.ceil((end-n)/1000),over=left<=0,p=Math.max(0,Math.min(1,(end-n)/(total||1))),clock=mmss(Math.max(0,left));
   useEffect(()=>{if(over){buzz([200,100,200]);beep();restNotify();const t=setTimeout(()=>set(0),1500);return()=>clearTimeout(t)}},[over]);
   const b='tap h-11 min-w-[44px] px-3 rounded-full bg-white/10 text-sm font-bold num';
-  return h`<div className="fixed left-0 right-0 z-30 px-3 pointer-events-none" style=${{bottom:'calc(70px + env(safe-area-inset-bottom))'}}><div className="pop pointer-events-auto max-w-md mx-auto rounded-full bg-well/95 border border-line shadow-2xl flex items-center gap-2 pl-2 pr-1.5 py-1.5" style=${{backdropFilter:'blur(12px)',WebkitBackdropFilter:'blur(12px)'}}>
-    <svg viewBox="0 0 36 36" className="w-10 h-10 shrink-0" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke=${TH.grid} strokeWidth="3.5"/><circle cx="18" cy="18" r="15" fill="none" stroke=${over?'#22C55E':TH.brand} strokeWidth="3.5" strokeLinecap="round" strokeDasharray="94.2" strokeDashoffset=${94.2*(1-p)} transform="rotate(-90 18 18)"/></svg>
-    <div className="flex-1" role="timer" aria-label=${over?'Rest over':'Rest '+clock}><div className="text-[22px] font-extrabold tracking-tight leading-none num">${over?'Go':clock}</div><div className="text-[11px] text-mute">Rest</div></div>
+  const label=h`<div className="text-[22px] font-extrabold tracking-tight leading-none num">${over?'Go':clock}</div><div className="text-[11px] text-mute">Rest</div>`;
+  return h`<div className="fixed left-0 right-0 z-30 px-3 pointer-events-none" style=${{bottom:`calc(${up?132:70}px + env(safe-area-inset-bottom))`}}><div className="pop pointer-events-auto max-w-md mx-auto rounded-full bg-well/95 border border-line shadow-2xl flex items-center gap-2 pl-2 pr-1.5 py-1.5" style=${{backdropFilter:'blur(12px)',WebkitBackdropFilter:'blur(12px)'}}>
+    ${restRing(p,over)}
+    ${open?h`<button className="tap flex-1 text-start" role="timer" aria-label=${over?'Rest over':'Rest '+clock} onClick=${open}>${label}</button>`:h`<div className="flex-1" role="timer" aria-label=${over?'Rest over':'Rest '+clock}>${label}</div>`}
     <button aria-label="Rest 15 seconds less" className=${b} onClick=${()=>set(end-15000,total)}>−15</button><button aria-label="Rest 15 seconds more" className=${b} onClick=${()=>set(end+15000,total+15000)}>+15</button><button className=${b+' !bg-pri text-onb'} onClick=${()=>set(0)}>Skip</button></div></div>`});
+
+// ───────── Rest popup: shown when you come back to Forge while resting, or after rest ended in the background ─────────
+function RestPop({end,total,live,set,open,close,note}){const[n,setN]=useState(Date.now());useEffect(()=>{const i=setInterval(()=>setN(Date.now()),250);return()=>clearInterval(i)},[]);
+  const[perm,setPerm]=useState(()=>'Notification' in window?Notification.permission:'none');
+  const left=Math.ceil((end-n)/1000),over=left<=0,p=Math.max(0,Math.min(1,(end-n)/(total||1)));
+  const ask=async()=>{try{const r=await Notification.requestPermission();setPerm(r);if(r==='granted'){localStorage.setItem('forge:restNotify','1');note('Rest alerts are on')}else note('Notifications are blocked in your browser settings')}catch(e){}};
+  const tip=perm==='default'&&(()=>{try{return localStorage.getItem('forge:restNotify')!=='0'}catch(e){return true}})()?h`<button className="tap w-full rounded-xl bg-well p-3 mb-3 text-sm font-semibold flex items-center gap-2 text-start" onClick=${ask}><${Ic} n="bolt" s=${18} c="text-brand shrink-0"/>Get a notification when rest ends</button>`
+    :perm==='none'&&isIOS()&&!standalone()?h`<p className="text-xs text-dim mb-3">To get alerts on iPhone, add Forge to your Home Screen (Share → Add to Home Screen).</p>`:null;
+  const b='tap h-12 flex-1 rounded-xl bg-well text-fg font-bold num';
+  return h`<${Sheet} t=${over?'Rest is over':'Rest timer'} x=${close}>
+    <div className="flex flex-col items-center py-2 mb-3" role="timer">
+      <div className="relative w-44 h-44">${restRing(over?1:p,over,'w-44 h-44')}<div className="absolute inset-0 flex flex-col items-center justify-center"><div className=${cls('font-extrabold tracking-tight leading-none num',over?'text-ok text-[34px]':'text-[48px]')}>${over?'Go':mmss(left)}</div>${over&&h`<div className="text-xs text-mute mt-1 num">${'Ended '+mmss(Math.min(5999,-left))+' ago'}</div>`}</div></div>
+      ${over&&h`<p className="text-mute mt-3">Time for your next set</p>`}</div>
+    ${live&&!over&&h`<div className="flex gap-2 mb-3"><button aria-label="Rest 15 seconds less" className=${b} onClick=${()=>set(end-15000,total)}>−15</button><button aria-label="Rest 15 seconds more" className=${b} onClick=${()=>set(end+15000,total+15000)}>+15</button><button className=${b} onClick=${()=>{set(0);close()}}>Skip</button></div>`}
+    ${tip}
+    <${Btn} c="w-full mb-2 !py-4" on=${open}>Back to workout<//><//>`}
+
+// ───────── Workout in progress bar: shown on every screen while the workout is minimised ─────────
+const WorkoutBar=React.memo(function WorkoutBar({name,t,live,d,tot,open}){const[n,setN]=useState(Date.now());useEffect(()=>{const i=setInterval(()=>setN(Date.now()),1000);return()=>clearInterval(i)},[]);
+  const m=Math.max(0,Math.floor((n-t)/1000)),el=m>=3600?Math.floor(m/3600)+':'+String(Math.floor(m/60)%60).padStart(2,'0')+':'+String(m%60).padStart(2,'0'):mmss(m);
+  return h`<div className="fixed left-0 right-0 z-30 px-3 pointer-events-none" style=${{bottom:'calc(70px + env(safe-area-inset-bottom))'}}><button data-tour="resume" onClick=${open} className="pop tap pointer-events-auto w-full max-w-md mx-auto rounded-2xl bg-brand text-onb shadow-2xl flex items-center gap-3 px-3 py-2.5 text-start">
+    <span className="w-2 h-2 rounded-full bg-onb animate-pulse shrink-0"></span>
+    <span className="flex-1 min-w-0"><span className="block font-bold truncate">${name}</span><span className="block text-xs opacity-80 num">${(live?el+' · ':'')+d+'/'+tot+' sets'}</span></span>
+    <span className="shrink-0 rounded-xl bg-onb/15 px-3 py-2 text-sm font-bold flex items-center gap-1"><${Ic} n="play" s=${14}/>Resume</span></button></div>`});
 
 // ───────── Share card (Canvas) ─────────
 async function drawShareCard(sum){try{await document.fonts.load('800 60px "Big Shoulders Display"')}catch(e){}
