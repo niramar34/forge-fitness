@@ -20,9 +20,21 @@ const THEMES={
  rose:{n:'Rose',brand:'#FF4F9A',rgb:'255,79,154',ink:'#100B0E',card:'#1C141A',well:'#261C23',fg:'#F7EEF3',mute:'#AE9BA7',dim:'#94838E',base:'#2E2229',track:'#352832',grid:'rgba(255,255,255,.07)',dark:1},
  blush:{n:'Blush',brand:'#E63E8C',rgb:'230,62,140',ink:'#FFF5F8',card:'#FFFFFF',well:'#FBE7EE',fg:'#1F1218',mute:'#6E5562',dim:'#7D6571',base:'#F2D5E0',track:'#F6DEE7',grid:'rgba(0,0,0,.08)',dark:0},
  light:{n:'Light',brand:'#F05A24',rgb:'240,90,36',ink:'#F6F5F2',card:'#FFFFFF',well:'#ECEAE5',fg:'#17181C',mute:'#585D6A',dim:'#686D7A',base:'#DAD7D0',track:'#E2DFD8',grid:'rgba(0,0,0,.08)',dark:0}};
-let TH=THEMES[(()=>{try{return localStorage.getItem('forge:theme')}catch(e){}})()]||THEMES.ember;
-function setTheme(k){TH=THEMES[k]||THEMES.ember;document.documentElement.dataset.theme=THEMES[k]?k:'ember';try{localStorage.setItem('forge:theme',k)}catch(e){}const m=document.querySelector('meta[name=theme-color]');m&&m.setAttribute('content',TH.ink)}
-setTheme((()=>{try{return localStorage.getItem('forge:theme')}catch(e){}})()||'ember');
+let TH=THEMES.ember;
+// A theme is picked by hand, or follows the phone's dark mode with one dark and one light theme ("Match my phone").
+const LSg=k=>{try{return localStorage.getItem(k)}catch(e){return null}},LSs=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const sysDark=()=>{try{return matchMedia('(prefers-color-scheme: dark)').matches}catch(e){return true}};
+const themeAuto=()=>LSg('forge:themeAuto')==='1';
+const themePair=()=>{const d=LSg('forge:themeDark'),l=LSg('forge:themeLight');return{d:THEMES[d]&&THEMES[d].dark?d:'ember',l:THEMES[l]&&!THEMES[l].dark?l:'light'}};
+const themeHand=()=>THEMES[LSg('forge:theme')]?LSg('forge:theme'):'ember';
+const themeNow=()=>{if(!themeAuto())return themeHand();const p=themePair();return sysDark()?p.d:p.l};
+function paintTheme(k){TH=THEMES[k]||THEMES.ember;document.documentElement.dataset.theme=THEMES[k]?k:'ember';const m=document.querySelector('meta[name=theme-color]');m&&m.setAttribute('content',TH.ink)}
+const applyTheme=()=>paintTheme(themeNow());
+function setTheme(k){if(!THEMES[k])k='ember';LSs('forge:theme',k);applyTheme()}
+// With "Match my phone" on, picking a theme sets the dark or the light slot.
+function setThemeSlot(k){LSs(THEMES[k].dark?'forge:themeDark':'forge:themeLight',k);applyTheme()}
+function setThemeAuto(on){LSs('forge:themeAuto',on?'1':'0');if(on){const h=themeHand();LSs(THEMES[h].dark?'forge:themeDark':'forge:themeLight',h)}applyTheme()}
+applyTheme();
 
 // ───────── Icons (original line icons, 24px grid) ─────────
 const P={home:'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',cal:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',chart:'M4 20V10M10 20V4M16 20v-7M22 20H2',body:'M12 3a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM5 10l7 1 7-1M12 11v4l-3 6M12 15l3 6',book:'M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 5v16M8 7h7',plus:'M12 5v14M5 12h14',x:'M6 6l12 12M18 6L6 18',swap:'M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7',up:'M12 19V5M6 11l6-6 6 6',down:'M12 5v14M6 13l6 6 6-6',play:'M7 4l13 8-13 8z',pause:'M7 4h3v16H7zM14 4h3v16h-3z',prev:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',link:'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',share:'M12 3v12M7 8l5-5 5 5M5 13v7h14v-7',camera:'M4 8h3l2-3h6l2 3h3v11H4zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z',check:'M5 12l5 5 9-10',trophy:'M8 4h8v5a4 4 0 0 1-8 0zM8 6H4v1a3 3 0 0 0 4 3M16 6h4v1a3 3 0 0 1-4 3M12 13v4M8 21h8M10 17h4v4h-4z',flame:'M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-7 2 1 3 3 3 5 1-2 0-5 0-8z',gear:'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM19 12l2-1-1-3-2 .2-1.3-1.3L17 5l-3-1-1 2h-2L10 4 7 5l.3 2L6 8.3 4 8 3 11l2 1v0l-2 1 1 3 2-.2 1.3 1.3L7 19l3 1 1-2h2l1 2 3-1-.3-2 1.3-1.3 2 .3 1-3z',trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',dots:'M5 12h.01M12 12h.01M19 12h.01',video:'M3 6h12v12H3zM15 10l6-3v10l-6-3',cap:'M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5M22 9v6',info:'M12 8h.01M11 12h1v5h1M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',edit:'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2',help:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01',bolt:'M13 2L4 14h7l-1 8 9-12h-7z'};
