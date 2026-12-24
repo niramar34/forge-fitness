@@ -1,5 +1,5 @@
 // Forge © 2026 Nir Amar. All rights reserved. Unauthorised copying or reuse is prohibited.
-const V='forge-v4.17',RT='overload-rt-v3',APP=['./','index.html','tzameret.json','exercises.js','content.js','logic.js','i18n.js','he.js','ui.js','tour.js','app.js','manifest.json','icon-192.png','icon-512.png','apple-touch-icon.png','icon.svg','icon-maskable-512.png'],
+const V='forge-v4.18',RT='overload-rt-v3',APP=['./','index.html','tzameret.json','exercises.js','content.js','logic.js','i18n.js','he.js','ui.js','tour.js','app.js','manifest.json','icon-192.png','icon-512.png','apple-touch-icon.png','icon.svg','icon-maskable-512.png'],
   LIBS=['https://cdn.tailwindcss.com/3.4.17','https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js','https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js','https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js'];
 // The libraries load before this worker controls the first visit, so save them here (same URLs as in index.html).
 const saveLibs=()=>caches.open(RT).then(c=>Promise.all(LIBS.map(u=>c.match(u).then(hit=>hit||fetch(u).catch(()=>fetch(u,{mode:'no-cors'})).then(r=>r.ok||r.type==='opaque'?c.put(u,r):null)).catch(()=>{}))));

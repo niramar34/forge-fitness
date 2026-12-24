@@ -337,6 +337,19 @@ const DB=(()=>{let db=null;const mem={kv:{},photos:{}};
 const LS_OLD=['forge:v2','forge:v1'],LS_FALLBACK='overload:state';
 // Fill in anything missing or of the wrong type, so damaged or very old data cannot stop the app from opening.
 const isObj=v=>!!v&&typeof v==='object'&&!Array.isArray(v),list=v=>Array.isArray(v)?v.filter(isObj):[];
+// First exercise, from k onwards (then from the top), that still has a set to do; -1 when all are done.
+const openFrom=(ex,k)=>{for(let j=0;j<ex.length;j++){const i=(k+j)%ex.length;if(ex[i].sets.some(q=>!q.d))return i}return -1};
+// The exercise you are on. It is kept in the workout (active.cur), so both views, leaving and reopening share it.
+// A workout saved without it continues from the last exercise with a ticked set.
+const curEx=a=>{if(Number.isInteger(a.cur)&&a.ex[a.cur])return a.cur;let k=a.ex.length-1;while(k>0&&!a.ex[k].sets.some(q=>q.d))k--;return Math.max(0,openFrom(a.ex,Math.max(0,k)))};
+// Tick a set and move on: stay while sets are left here, else the partner in a superset or the next exercise with sets left.
+function tickSet(a,ei,si){const e=a.ex[ei],q=e.sets[si],sets=e.sets.map((t,j)=>j!==si?t:{...t,d:1});
+  // An empty weight on the next set takes the weight just lifted.
+  const ns=sets.findIndex(t=>!t.d);if(ns>=0&&X(e.id).mode!=='time'&&sets[ns].w===''&&!q.wu===!sets[ns].wu)sets[ns]={...sets[ns],w:q.w};
+  const ex=a.ex.map((o,k)=>k!==ei?o:{...o,sets}),left=k=>ex[k].sets.some(t=>!t.d);let cur=ei;
+  if(e.ss){const g=ex.map((o,k)=>o.ss===e.ss?k:-1).filter(k=>k>=0),p=g.indexOf(ei),n=g.map((_,j)=>g[(p+j+1)%g.length]).find(left);if(n!=null)return{...a,ex,cur:n}}
+  if(!left(ei)){const k=openFrom(ex,ei+1);if(k>=0)cur=k}
+  return{...a,ex,cur}}
 function cleanState(s){if(!isObj(s))return null;const o={...s};
   ['sched','nutrition','notes','lessons','ready','myFoods'].forEach(k=>{if(!isObj(o[k]))o[k]={}});
   ['cardio','weights','meals'].forEach(k=>o[k]=list(o[k]));
@@ -384,4 +397,4 @@ async function readBackup(d){let state,photos=null;
   if(photos){const ph=[];for(const p of photos){if(p&&p.id!=null&&typeof p.data==='string'&&p.data.startsWith('data:image/'))ph.push({id:p.id,day:p.day,pose:p.pose||'Front',blob:await dataToBlob(p.data)})}await DB.replaceAll('photos',ph)}
   return state}
 
-if(typeof module!=='undefined')module.exports={prChance,isBest,mealIdeas,weekCheck,kindOf,meatAgo,foodOf,nutT,adaptMaint,bmrOf,actOf,rateOf,sumDay,quickAlts,estStart,eqT,snapW,nextUp,gymOf,sideLoads,altScore,gen,blockInfo,deloadSignals,recap,quickGen,safePlan,rankPrograms,recovery,nextTarget,plates,readyScore,EX,X,e1,liftScore,ageF,bestMap,muscleScores,summarize,progPlan,mkSched,weekVol,wkStreak,extendSched,cleanState,dk};
+if(typeof module!=='undefined')module.exports={prChance,isBest,mealIdeas,weekCheck,kindOf,meatAgo,foodOf,nutT,adaptMaint,bmrOf,actOf,rateOf,sumDay,quickAlts,estStart,eqT,snapW,nextUp,gymOf,sideLoads,altScore,gen,blockInfo,deloadSignals,recap,quickGen,safePlan,rankPrograms,recovery,nextTarget,plates,readyScore,EX,X,e1,liftScore,ageF,bestMap,muscleScores,summarize,progPlan,mkSched,weekVol,wkStreak,extendSched,cleanState,dk,curEx,tickSet};
