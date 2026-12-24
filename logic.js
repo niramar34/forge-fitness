@@ -134,6 +134,18 @@ function summarize(sess,prior,bw){const work=sess.sets.filter(t=>!t.wu),prs=[];c
     let top=null,tv=0;ts.forEach(t=>{const v=e1(load(t,bw),t.r);if(v>tv){tv=v;top=t}});const p=best[id];if(p&&tv>p)prs.push({ex:id,kind:'e1',val:tv,prev:p,w:top.w,r:top.r})});
   return{name:sess.name,date:sess.date,dur:sess.dur,sets:work.length,vol:work.reduce((a,t)=>a+(+t.w||0)*(+t.r||0),0),reps:work.reduce((a,t)=>a+(+t.r||0),0),mv:setVol(work),prs}}
 
+// ───────── Correct or delete a finished workout ─────────
+// Swaps one workout in the history for `next` (null deletes it) and works out the PR marks again, only for the exercises it touches and only from its date on.
+function replaceSession(sessions,old,next,bw){const i=sessions.indexOf(old);if(i<0)return sessions;
+  const ids=new Set([...old.sets,...(next?next.sets:[])].map(t=>t.ex)),from=next&&next.date<old.date?next.date:old.date,prior=[];
+  const L=[...sessions.slice(0,i),...(next?[next]:[]),...sessions.slice(i+1)].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+  return L.map(s=>{const sub={...s,sets:s.sets.filter(t=>ids.has(t.ex))};if(!sub.sets.length)return s;
+    let out=s;if(s.date>=from){const hit=new Set(summarize(sub,prior.filter(p=>p.date<s.date),bw).prs.map(p=>sub.sets.find(t=>t.ex===p.ex&&!t.wu&&(p.kind==='time'?t.sec===p.val:t.w===p.w&&t.r===p.r))));
+      if(sub.sets.some(t=>!!t.pr!==hit.has(t)))out={...s,sets:s.sets.map(t=>{if(!ids.has(t.ex)||!!t.pr===hit.has(t))return t;const{pr,...q}=t;return hit.has(t)?{...q,pr:1}:q})}}
+    prior.push(sub);return out})}
+// The same time of day on another day (a YYYY-MM-DD key), but never later than now.
+function moveDate(iso,day,now=new Date()){if(dk(iso)===day)return iso;const d=new Date(iso),[y,m,q]=day.split('-').map(Number);d.setFullYear(y,m-1,q);return(d>now?new Date(now):d).toISOString()}
+
 // ───────── Nutrition ─────────
 const sumDay=a=>(a||[]).reduce((r,e)=>({kcal:r.kcal+e.kcal,p:r.p+e.p,c:r.c+e.c,f:r.f+e.f}),{kcal:0,p:0,c:0,f:0});
 // Activity multipliers (Mifflin–St Jeor × activity). Labels in app.js.
@@ -397,4 +409,4 @@ async function readBackup(d){let state,photos=null;
   if(photos){const ph=[];for(const p of photos){if(p&&p.id!=null&&typeof p.data==='string'&&p.data.startsWith('data:image/'))ph.push({id:p.id,day:p.day,pose:p.pose||'Front',blob:await dataToBlob(p.data)})}await DB.replaceAll('photos',ph)}
   return state}
 
-if(typeof module!=='undefined')module.exports={prChance,isBest,mealIdeas,weekCheck,kindOf,meatAgo,foodOf,nutT,adaptMaint,bmrOf,actOf,rateOf,sumDay,quickAlts,estStart,eqT,snapW,nextUp,gymOf,sideLoads,altScore,gen,blockInfo,deloadSignals,recap,quickGen,safePlan,rankPrograms,recovery,nextTarget,plates,readyScore,EX,X,e1,liftScore,ageF,bestMap,muscleScores,summarize,progPlan,mkSched,weekVol,wkStreak,extendSched,cleanState,dk,curEx,tickSet};
+if(typeof module!=='undefined')module.exports={prChance,isBest,mealIdeas,weekCheck,kindOf,meatAgo,foodOf,nutT,adaptMaint,bmrOf,actOf,rateOf,sumDay,quickAlts,estStart,eqT,snapW,nextUp,gymOf,sideLoads,altScore,gen,blockInfo,deloadSignals,recap,quickGen,safePlan,rankPrograms,recovery,nextTarget,plates,readyScore,EX,X,e1,liftScore,ageF,bestMap,muscleScores,summarize,progPlan,mkSched,weekVol,wkStreak,extendSched,cleanState,dk,curEx,tickSet,replaceSession,moveDate};
