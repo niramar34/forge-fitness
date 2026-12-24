@@ -610,8 +610,12 @@ function AvatarSheet({S,setS,close}){const p=S.profile,sp=pa=>setS(s=>({...s,pro
     <${Btn} c="w-full mb-2" on=${close}>Done<//><//>`}
 // ───────── What's new and Help ─────────
 // Bump APP_V with sw.js V. Add a NEWS entry for every version people should hear about; each person sees it once.
-const APP_V='4.17',SEEN_KEY='forge:seen';
+const APP_V='4.18',SEEN_KEY='forge:seen';
 const NEWS=[
+ {v:'4.18',items:[
+  ['clock','Tap the small rest timer','It opens the full rest screen again, from any screen and in both Focus and List.'],
+  ['play','Focus and List stay in step','Switching view keeps you on the exercise you are doing, with every set you ticked. The same goes for leaving the workout and coming back.'],
+  ['flame','Rest after warm-up sets','Ticking a warm-up set now starts the rest timer, like any other set.']]},
  {v:'4.17',items:[
   ['info','A new version that fixes bugs','This update fixes problems with saving, loading and workouts. Your workouts and settings stay as they are.'],
   ['check','Your data is safer','Forge no longer starts empty when the phone fails to read your data, and it tells you if a save did not work. A damaged backup file cannot erase your photos.'],
@@ -740,8 +744,6 @@ const ExCard=React.memo(function ExCard({e,ei,pv,tip,gp,gn,hasNext,act}){const x
 const WVIEW='forge:wview',wviewGet=()=>LSg(WVIEW)==='list'?'list':'focus';
 const r2=v=>Math.round(v*100)/100;
 const stepW=(x,g)=>{const t=eqT(x);return t==='barbell'?r2(2*Math.min(...g.plates)):t==='dumbbell'?(g.db||2):2.5};
-// First exercise, from k onwards (then from the top), that still has a set to do; -1 when all are done.
-const openFrom=(ex,k)=>{for(let j=0;j<ex.length;j++){const i=(k+j)%ex.length;if(ex[i].sets.some(q=>!q.d))return i}return -1};
 const setLabel=(e,si)=>{const q=e.sets[si];if(!q)return '';if(q.wu)return 'Warm-up';if(q.ty==='drop')return 'Drop set';if(q.ty==='fail')return 'Failure set';const w=e.sets.filter(t=>!t.wu);return 'Set '+(w.indexOf(q)+1)+' of '+w.length};
 const ViewToggle=({v,set})=>h`<div className="flex shrink-0 bg-well rounded-xl p-0.5 text-xs font-bold" role="group" aria-label="Workout view">${[['focus','Focus'],['list','List']].map(([k,l])=>h`<button key=${k} aria-pressed=${v===k} onClick=${()=>set(k)} className=${cls('tap px-3 min-h-[36px] rounded-[10px]',v===k?'bg-card text-fg shadow':'text-mute')}>${l}</button>`)}</div>`;
 const Elapsed=React.memo(function Elapsed({t,live,d,tot}){const[n,setN]=useState(Date.now());useEffect(()=>{if(!live)return;const i=setInterval(()=>setN(Date.now()),1000);return()=>clearInterval(i)},[live]);
@@ -772,11 +774,11 @@ function MoreSheet({e,ei,n,act,close}){const x=X(e.id),row='tap w-full text-star
     <button className=${row} onClick=${go(()=>act.sheet({k:'ex',id:e.id}))}><${Ic} n="info" s=${18}/>How to do it</button>
     <div className="grid grid-cols-2 gap-2"><button disabled=${ei===0} className=${row+' disabled:opacity-40'} onClick=${go(()=>act.mv(ei,-1))}><${Ic} n="up" s=${18}/>Move up</button><button disabled=${ei>=n-1} className=${row+' disabled:opacity-40'} onClick=${go(()=>act.mv(ei,1))}><${Ic} n="down" s=${18}/>Move down</button></div>
     <button className=${row+' !text-bad'} onClick=${go(()=>act.remove(e))}><${Ic} n="x" s=${18}/>Remove exercise</button><//>`}
-function FocusView({A,act,rest,setRest,peek,setPeek,lastOf,notes,gym,finish,discard,minimise,view,setView,td}){
-  const[fi0,setFi]=useState(()=>Math.max(0,openFrom(A.ex,0))),[more,setMore]=useState(false);
-  const ei=A.ex[fi0]?fi0:Math.max(0,openFrom(A.ex,0)),e=A.ex[ei];
+function FocusView({A,act,rest,setRest,resting,aside,lastOf,notes,gym,finish,discard,minimise,view,setView,td}){
+  const[more,setMore]=useState(false);
+  const ei=curEx(A),e=A.ex[ei];
   const d=A.ex.reduce((a,o)=>a+o.sets.filter(q=>q.d&&!q.wu).length,0),tot=A.ex.reduce((a,o)=>a+o.sets.filter(q=>!q.wu).length,0);
-  const go=k=>{setFi(k);setPeek(true);window.scrollTo({top:0,behavior:'smooth'})};
+  const go=k=>{act.goEx(k);aside();window.scrollTo({top:0,behavior:'smooth'})};
   const head=h`<div className="flex items-center gap-2.5 mt-1"><button aria-label="Minimise workout" title="Minimise workout" className="tap w-11 h-11 shrink-0 rounded-full bg-well text-mute flex items-center justify-center" onClick=${minimise}><${Ic} n="down" s=${20}/></button>
       <div className="flex-1 min-w-0"><h1 className="d text-[28px] leading-none truncate">${A.name}</h1><div className="text-xs text-mute mt-1">${!isLive(A)?h`<span>Logging for</span> ${fmtDay(A.date)} · `:''}<${Elapsed} t=${A.t} live=${isLive(A)} d=${d} tot=${tot}/></div></div>
       <button className="tap h-11 px-4 rounded-full bg-card border border-line font-bold text-sm" onClick=${async()=>{if(d&&d<tot&&!await ask(d+' of '+tot+' working sets done.',{yes:'Finish',title:'Finish workout?'}))return;finish()}}>Finish</button></div>
@@ -784,17 +786,9 @@ function FocusView({A,act,rest,setRest,peek,setPeek,lastOf,notes,gym,finish,disc
   if(!e)return h`<div className="p-4">${head}<${ViewToggle} v=${view} set=${setView}/><${Btn} v="s" c="w-full mt-4" on=${()=>act.sheet({k:'add'})}><${Ic} n="plus" s=${18}/>Add exercise<//></div>`;
   const x=X(e.id),timed=x.mode==='time',si=e.sets.findIndex(q=>!q.d),q=e.sets[si],pv=lastOf(e.id),past=pv.sets.filter(t=>!t.wu),top=past.reduce((b,t)=>!b||(+t.w||0)>(+b.w||0)||((+t.w||0)===(+b.w||0)&&(+t.r||0)>(+b.r||0))?t:b,null);
   const after=(()=>{const k=openFrom(A.ex,ei+1);return k>=0&&k!==ei?k:-1})();
-  // Log the set, then move on: the next set here, the partner in a superset, or the next exercise with sets left.
-  const log=()=>{const ok=timed?+q.sec>0:+q.r>0&&(x.mode!=='wr'||+q.w>0);act.done(ei,si);if(!ok)return;
-    const ex=A.ex.map((o,k)=>k!==ei?o:{...o,sets:o.sets.map((t,j)=>j!==si?t:{...t,d:1})});
-    // An empty weight on the next set of this exercise takes the weight just lifted.
-    const ns=ex[ei].sets.findIndex(t=>!t.d);if(ns>=0&&!timed&&ex[ei].sets[ns].w===''&&!q.wu===!ex[ei].sets[ns].wu)act.upd(ei,ns,{w:q.w});
-    if(e.ss){const grp=ex.map((o,k)=>o.ss===e.ss?k:-1).filter(k=>k>=0),pos=grp.indexOf(ei);for(let j=1;j<=grp.length;j++){const k=grp[(pos+j)%grp.length];if(ex[k].sets.some(t=>!t.d)){setFi(k);return}}}
-    if(!ex[ei].sets.some(t=>!t.d)){const k=openFrom(ex,ei+1);if(k>=0)setFi(k)}};
-  const resting=rest.end>0&&!peek;
   const nextCard=q&&h`<div className="rounded-3xl bg-card border border-line p-4 mt-4"><div className="flex gap-3 items-start"><div className="flex-1 min-w-0">
       <div className="text-brand font-bold text-sm truncate"><span>Next</span>: ${x.n} · <span>${setLabel(e,si)}</span></div>
-      <button className="tap text-start mt-1" onClick=${()=>setPeek(true)}><span className="ltr d text-[44px] leading-none">${timed?q.sec+' s':(q.w||0)+' × '+q.r}</span>${!timed&&h` <span className="text-mute">${x.mode==='bw'?'+kg':'kg'}</span>`}
+      <button className="tap text-start mt-1" onClick=${aside}><span className="ltr d text-[44px] leading-none">${timed?q.sec+' s':(q.w||0)+' × '+q.r}</span>${!timed&&h` <span className="text-mute">${x.mode==='bw'?'+kg':'kg'}</span>`}
         <span className="flex items-center gap-1 text-xs text-mute border border-dashed border-line rounded-lg px-2 py-0.5 mt-1.5 w-fit"><${Ic} n="edit" s=${12}/>Tap to change</span></button></div><${Thumb} x=${x} s=${56}/></div>
     ${!timed&&isBarbell(x)&&+q.w>(gym.bar||20)&&h`<${BarDraw} w=${+q.w} g=${gym}/>`}</div>`;
   const afterRow=after>=0&&h`<button className="tap w-full flex items-center gap-3 mt-2.5 rounded-2xl bg-card px-3 py-2.5 text-start" onClick=${()=>go(after)}><${Thumb} x=${X(A.ex[after].id)} s=${36}/><span className="flex-1 min-w-0 truncate text-sm"><span className="text-mute">After that</span> · <b>${X(A.ex[after].id).n}</b></span><span className="text-xs text-mute num">${A.ex[after].sets.filter(t=>!t.d&&!t.wu).length} <span>sets left</span></span></button>`;
@@ -812,7 +806,7 @@ function FocusView({A,act,rest,setRest,peek,setPeek,lastOf,notes,gym,finish,disc
       ${q?h`<div className="mt-3 rounded-2xl border-2 border-brand p-3">
         <div className="text-brand font-bold text-sm mb-2">${setLabel(e,si)}</div>
         ${timed?h`<${BigNum} v=${q.sec} set=${v=>act.upd(ei,si,{sec:v})} step=${5} unit="seconds" label="Seconds"/>`:h`<div className="grid grid-cols-2 gap-2.5"><${BigNum} v=${q.w} set=${v=>act.upd(ei,si,{w:v})} step=${stepW(x,gym)} unit=${x.mode==='bw'?'+kg':'kg'} label="Weight" dec/><${BigNum} v=${q.r} set=${v=>act.upd(ei,si,{r:v})} step=${1} unit="reps" label="Reps"/></div>`}
-        <button className="tap w-full mt-3 h-14 rounded-2xl bg-pri text-onb font-extrabold text-lg flex items-center justify-center gap-2 btn-glow" onClick=${log}><${Ic} n="check" s=${22} w=${3}/>Log set</button></div>`
+        <button className="tap w-full mt-3 h-14 rounded-2xl bg-pri text-onb font-extrabold text-lg flex items-center justify-center gap-2 btn-glow" onClick=${()=>act.done(ei,si)}><${Ic} n="check" s=${22} w=${3}/>Log set</button></div>`
       :h`<div className="mt-3 rounded-2xl bg-ok/10 p-4 text-center"><div className="font-bold text-ok mb-2">Exercise done</div>${after>=0?h`<${Btn} c="w-full" on=${()=>go(after)}>Next exercise<//>`:h`<${Btn} v="ok" c="w-full" on=${finish}>Finish workout<//>`}</div>`}
       <div className="flex mt-2">${x.mode==='wr'&&tool('flame','Warm-up',()=>act.warmup(ei))}${isBarbell(x)&&tool('gear','Plates',()=>act.sheet({k:'plates',w:+((q&&q.w)||(e.sets.find(t=>!t.wu)||{}).w)||60}))}${tool('swap','Swap',()=>act.sheet({k:'busy',ei}))}${ei<A.ex.length-1&&tool('link',gn?'Unlink':'Superset',()=>act.link(ei),gn)}${tool('dots','More',()=>setMore(true))}</div></div>
     <div className="flex items-center justify-between mt-5 mb-2 px-1"><span className="text-sm font-bold text-mute">Up next</span><${ViewToggle} v=${view} set=${setView}/></div>
@@ -852,14 +846,22 @@ function App({init}){
   // The workout screen can be minimised: Today and every other screen show a bar that brings it back.
   const[wv,setWv]=useState(true),wvY=useRef(0);
   // Focus or list view of the workout, and whether the rest screen is set aside to look at the next set.
-  const[wvw,setWvw]=useState(wviewGet),[peek,setPeek]=useState(false);const setView=v=>{LSs(WVIEW,v);setWvw(v);window.scrollTo(0,0)};
+  const[wvw,setWvw]=useState(wviewGet),[peek,setPeek]=useState(false);
+  // Switching view stays on the exercise you are doing: Focus shows it, List scrolls to it.
+  const setView=v=>{LSs(WVIEW,v);setWvw(v);setBigRest(false);window.scrollTo(0,0);const k=S.active?curEx(S.active):0;if(v==='list'&&k>0)setTimeout(()=>{const el=document.getElementById('ex'+k);el&&window.scrollTo(0,el.getBoundingClientRect().top+window.scrollY-16)},0)};
+  // List keeps the small rest timer; tapping it opens the full rest screen until rest ends or you go back to the list.
+  const[bigRest,setBigRest]=useState(false),listY=useRef(0),restFull=wvw==='focus'?!peek:bigRest;
   // Rest is over: buzz and beep, then clear the timer (the focus screen goes back to the next set).
   useEffect(()=>{const end=rest.end;if(!end)return;let t2;const t1=setTimeout(()=>{buzz([200,100,200]);beep();restNotify();t2=setTimeout(()=>setRest(r=>r.end===end?{end:0,total:0}:r),1500)},Math.max(0,end-Date.now()));return()=>{clearTimeout(t1);clearTimeout(t2)}},[rest.end]);
   useBack(()=>setWv(false),tab==='home'&&wv&&!!S.active&&!redo&&!!S.profile);
+  useBack(()=>setBigRest(false),bigRest&&rest.end>0&&tab==='home'&&wv&&!!S.active);
+  // Leaving the full rest screen in List view: back to the same place in the list.
+  useEffect(()=>{if(!rest.end)setBigRest(false)},[rest.end]);
+  const wasBig=useRef(false);useEffect(()=>{if(wasBig.current&&!bigRest&&wvw==='list')window.scrollTo(0,listY.current);wasBig.current=bigRest},[bigRest]);
   // Rest popup: when you come back while resting, or rest ended while Forge was in the background or closed.
   const[pop,setPop]=useState(()=>{const r=savedRest();return init&&init.active&&r&&r.end<=Date.now()&&Date.now()-r.end<6e5?r:null});
   useEffect(()=>{if(!S.active)setPop(null)},[!!S.active]);
-  const rsNow=!!S.active&&tab==='home'&&wv&&wvw==='focus'&&!peek&&rest.end>0;useEffect(()=>{if(rsNow&&pop)setPop(null)},[rsNow,!!pop]);
+  const rsNow=!!S.active&&tab==='home'&&wv&&restFull&&rest.end>0;useEffect(()=>{if(rsNow&&pop)setPop(null)},[rsNow,!!pop]);
   useEffect(()=>{try{rest.end?localStorage.setItem(REST_KEY,JSON.stringify(rest)):localStorage.removeItem(REST_KEY)}catch(e){}},[rest]);
   const restNow=useRef(rest);restNow.current=rest;const hidRest=useRef(null);
   useEffect(()=>{const f=()=>{const r=restNow.current;if(document.visibilityState==='hidden'){hidRest.current=r.end>0?r:null;restSchedule(r.end)}else{restCancel();const r0=hidRest.current;hidRest.current=null;if(r0)setPop(r0)}};
@@ -904,7 +906,7 @@ function App({init}){
     const get=()=>{if(document.visibilityState==='visible')navigator.wakeLock.request('screen').then(l=>{if(live)lock=l;else l.release()}).catch(()=>{})};
     get();document.addEventListener('visibilitychange',get);return()=>{live=false;document.removeEventListener('visibilitychange',get);lock&&lock.release().catch(()=>{})}},[awake]);
   // Stable handles for memoised children: each call runs the handler from the latest render.
-  const live=useRef({}),act=useMemo(()=>Object.fromEntries(['upd','upE','done','mv','link','warmup','remove','sheet'].map(k=>[k,(...a)=>live.current[k](...a)])),[]);
+  const live=useRef({}),act=useMemo(()=>Object.fromEntries(['upd','upE','done','goEx','mv','link','warmup','remove','sheet'].map(k=>[k,(...a)=>live.current[k](...a)])),[]);
   const setRestT=useMemo(()=>(end,total)=>setRest(r=>end?{end,total:total||r.total}:{end:0,total:0}),[]);
   const lastOf=useMemo(()=>{const c={};return id=>c[id]||(c[id]=lastSets(S.sessions,id))},[S.sessions]);
   const doneIds=useMemo(()=>new Set(S.sessions.flatMap(s=>s.sets.map(t=>t.ex))),[S.sessions]);
@@ -917,7 +919,9 @@ function App({init}){
   const start=(di,date)=>{if(S.active)return note('Finish or discard your current workout first');const d=S.plan[di];if(!d||!d.ex.length)return note('Add exercises to this workout first');if(date&&date!==td)return begin(d,di,date,null);setSheet({k:'ready',go:r=>begin(d,di,td,r)})};
   const quick=w=>{if(S.active)return note('Finish or discard your current workout first');setSheet({k:'ready',go:r=>begin(w,null,td,r)})};
   const setA=f=>setS(s=>({...s,active:f(s.active)})),upd=(ei,si,pa)=>setA(a=>({...a,ex:a.ex.map((e,i)=>i!==ei?e:{...e,sets:e.sets.map((q,j)=>j!==si?q:{...q,...pa})})})),upE=(ei,pa)=>setA(a=>({...a,ex:a.ex.map((e,i)=>i!==ei?e:{...e,...pa})}));
-  const mv=(ei,d)=>setA(a=>{const x=[...a.ex],j=ei+d;if(j<0||j>=x.length)return a;[x[ei],x[j]]=[x[j],x[ei]];return{...a,ex:x}});
+  const goEx=k=>setA(a=>({...a,cur:k}));
+  // Reordering in the list keeps your place on the same exercise. In Focus the place stays, so moving an exercise down brings up the next one.
+  const mv=(ei,d)=>setA(a=>{const x=[...a.ex],j=ei+d,c=curEx(a);if(j<0||j>=x.length)return a;[x[ei],x[j]]=[x[j],x[ei]];return{...a,ex:x,cur:wvw!=='list'?c:c===ei?j:c===j?ei:c}});
   const link=ei=>setA(a=>{const x=a.ex.map(e=>({...e})),n=x[ei+1];if(!n)return a;if(x[ei].ss&&x[ei].ss===n.ss){n.ss=undefined;if(!(x[ei-1]&&x[ei-1].ss===x[ei].ss))x[ei].ss=undefined}else{const g=x[ei].ss||Date.now();x[ei].ss=g;n.ss=g}return{...a,ex:x}});
   const patchTpl=(di,f)=>setS(s=>({...s,plan:s.plan.map((d,i)=>i!==di?d:{...d,ex:f(d.ex)})}));
   const swapTo=(oid,id)=>ex=>{const i=ex.findIndex(e=>e.id===oid);if(i<0)return ex;return ex.some(e=>e.id===id)?ex.filter((_,j)=>j!==i):ex.map((e,j)=>j!==i?e:{...e,id})};
@@ -926,19 +930,19 @@ function App({init}){
     let n=mkEx(S,{id,sets:kept.length?Math.max(1,left):(o.sets.filter(q=>!q.wu).length||3),rep:o.rep||defEx(id).rep},A.ready,A.deload);
     if(!lastSets(S.sessions,id).sets.length){const e1o=Math.max(bestMap(S.sessions,bw)[o.id]||0,...o.sets.filter(q=>!q.wu&&+q.w>0&&+q.r>0).map(q=>e1(+q.w,+q.r))),est=estStart(ox,X(id),e1o,n.rep,gymOf(S.profile));
       if(est)n={...n,tg:{w:est.w,r:est.r,why:'First time: estimated from your '+ox.n+'. Start light and adjust.'},sets:n.sets.map(q=>({...q,w:est.w,r:est.r}))}}
-    setA(a=>{const x=[...a.ex],c=x[ei];if(!c)return a;if(kept.length)x.splice(ei,1,{...c,sets:c.sets.filter(q=>q.d)},n);else x.splice(ei,1,{...n,ss:c.ss});return{...a,ex:x}});
+    setA(a=>{const x=[...a.ex],c=x[ei],k=curEx(a);if(!c)return a;if(kept.length)x.splice(ei,1,{...c,sets:c.sets.filter(q=>q.d)},n);else x.splice(ei,1,{...n,ss:c.ss});return{...a,ex:x,cur:kept.length&&ei<=k?k+1:k}});
     if(sc!=='day')setS(s=>({...s,planEdited:true,plan:s.plan.map((d,i)=>sc==='all'||i===A.di?{...d,ex:swapTo(o.id,id)(d.ex)}:d)}));
     setSheet(null);note(sc==='day'?'Swapped to '+X(id).n:'Swapped to '+X(id).n+'. Plan updated.')};
   const add=(id,sc='day')=>{setA(a=>({...a,ex:[...a.ex,mkEx(S,defEx(id),a.ready,a.deload)]}));if(sc==='tpl'&&A.di!=null)setS(s=>({...s,planEdited:true,plan:s.plan.map((d,i)=>i!==A.di||d.ex.some(e=>e.id===id)?d:{...d,ex:[...d.ex,defEx(id)]})}));setSheet(null);setTimeout(()=>window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'}),80)};
   // Station busy: move the exercise to the end (it leaves any superset).
-  const later=ei=>{setA(a=>{const x=[...a.ex],[e]=x.splice(ei,1);x.push({...e,ss:undefined});const c={};x.forEach(q=>{if(q.ss)c[q.ss]=(c[q.ss]||0)+1});return{...a,ex:x.map(q=>q.ss&&c[q.ss]<2?{...q,ss:undefined}:q)}});setSheet(null);note('Moved to the end of the workout')};
+  const later=ei=>{setA(a=>{const k=curEx(a),x=[...a.ex],[e]=x.splice(ei,1);x.push({...e,ss:undefined});const c={};x.forEach(q=>{if(q.ss)c[q.ss]=(c[q.ss]||0)+1});return{...a,cur:ei<k?k-1:k,ex:x.map(q=>q.ss&&c[q.ss]<2?{...q,ss:undefined}:q)}});setSheet(null);note('Moved to the end of the workout')};
   const warmup=ei=>{const e=A.ex[ei],x=X(e.id),w=+(e.sets.find(q=>!q.wu)||{}).w;if(x.mode!=='wr'||!(w>0))return note('Enter your first working weight first');upE(ei,{sets:[...warm(w),...e.sets.filter(q=>!q.wu)]});note('Added 3 warm-up sets')};
-  const startRest=ms=>{if(ms>0){setPeek(false);setRest({end:Date.now()+ms,total:ms});askNotifyOnce()}};
+  const startRest=ms=>{if(ms>0){setPeek(false);setBigRest(false);setRest({end:Date.now()+ms,total:ms});askNotifyOnce()}};
   const done=(ei,si)=>{const e=A.ex[ei],q=e.sets[si],x=X(e.id);
     if(!q.d){audio();if(x.mode==='time'){if(!(+q.sec>0))return note('Enter the time in seconds')}else if(!(+q.r>0)||(x.mode==='wr'&&!(+q.w>0)))return note('Enter weight and reps first');
       if(!q.wu&&x.mode!=='time'){const v=e1(+q.w+x.f*bw,+q.r),prev=bestMap(S.sessions,bw)[e.id]||0,cur=Math.max(0,...e.sets.filter(s=>s.d&&!s.wu).map(s=>e1(+s.w+x.f*bw,+s.r)));if(prev&&v>prev&&v>cur){note('New PR on '+x.n+': est. 1RM '+Math.round(v)+' kg');buzz([80,60,80])}}
-      const nx=A.ex[ei+1];if(e.ss&&nx&&nx.ss===e.ss){note('Superset: next is '+X(nx.id).n);setTimeout(()=>{const el=document.getElementById('ex'+(ei+1));el&&el.scrollIntoView({behavior:'smooth',block:'center'})},60)}else if(e.sets[si+1]&&e.sets[si+1].ty==='drop'&&!e.sets[si+1].d){note('Drop set: go straight into it')}else if(!q.wu)startRest((e.rest==null?defRest(x):e.rest)*1000)}
-    upd(ei,si,{d:q.d?0:1})};
+      const nx=A.ex[ei+1];if(e.ss&&nx&&nx.ss===e.ss){note('Superset: next is '+X(nx.id).n);setTimeout(()=>{const el=document.getElementById('ex'+(ei+1));el&&el.scrollIntoView({behavior:'smooth',block:'center'})},60)}else if(e.sets[si+1]&&e.sets[si+1].ty==='drop'&&!e.sets[si+1].d){note('Drop set: go straight into it')}else startRest((e.rest==null?defRest(x):e.rest)*1000)}
+    setA(a=>q.d?{...a,cur:ei,ex:a.ex.map((o,i)=>i!==ei?o:{...o,sets:o.sets.map((t,j)=>j!==si?t:{...t,d:0})})}:tickSet(a,ei,si))};
   const finish=async()=>{const sets=A.ex.flatMap(e=>e.sets.filter(q=>q.d).map(q=>X(e.id).mode==='time'?{ex:e.id,w:0,r:0,sec:+q.sec,...(q.wu?{wu:1}:{})}:{ex:e.id,w:+q.w||0,r:+q.r,...(q.wu?{wu:1}:{}),...(q.ty?{ty:q.ty}:{}),...(q.rir!==undefined&&q.rir!==''?{rir:+q.rir}:{})}));
     if(!sets.length){if(await ask('No sets are ticked, so nothing will be saved.',{yes:'Discard workout',danger:true,title:'Empty workout'})){setS(s=>({...s,active:null}));setRest({end:0,total:0})}return}
     const date=isLive(A)?new Date(dk(new Date())===A.date?Date.now():A.t).toISOString():new Date(A.date+'T12:00:00').toISOString(),sess={id:Date.now(),date,name:A.name,dur:Math.round((Date.now()-A.t)/60000),sets};
@@ -949,18 +953,21 @@ function App({init}){
   const inPlan=id=>S.plan.filter(d=>d.ex.some(e=>e.id===id)).length,inTpl=id=>A&&A.di!=null&&!!S.plan[A.di]&&S.plan[A.di].ex.some(e=>e.id===id);
   const planSwap=(oid,id,sc,di)=>setS(s=>({...s,planEdited:true,plan:s.plan.map((d,i)=>sc==='all'||i===di?{...d,ex:swapTo(oid,id)(d.ex)}:d)}));
   const planDrop=(id,sc,di)=>setS(s=>({...s,planEdited:true,plan:s.plan.map((d,i)=>sc==='all'||i===di?{...d,ex:d.ex.filter(q=>q.id!==id)}:d)}));
-  const dropEx=(e,sc)=>{setA(a=>({...a,ex:a.ex.filter(q=>q!==e)}));if(sc!=='day')setS(s=>({...s,planEdited:true,plan:s.plan.map((d,i)=>sc==='all'||i===A.di?{...d,ex:d.ex.filter(q=>q.id!==e.id)}:d)}));setSheet(null);if(sc!=='day')note('Removed from your plan')};
+  const dropEx=(e,sc)=>{setA(a=>{const i=a.ex.indexOf(e),k=curEx(a);return{...a,ex:a.ex.filter(q=>q!==e),cur:i>=0&&i<k?k-1:k}});if(sc!=='day')setS(s=>({...s,planEdited:true,plan:s.plan.map((d,i)=>sc==='all'||i===A.di?{...d,ex:d.ex.filter(q=>q.id!==e.id)}:d)}));setSheet(null);if(sc!=='day')note('Removed from your plan')};
   const remove=async e=>{const ei=A.ex.indexOf(e);if(inTpl(e.id)||inPlan(e.id)>0)return setSheet({k:'rm',ei});
     if(e.sets.some(q=>q.d)&&!await ask('Its ticked sets will be dropped from this workout.',{yes:'Remove',danger:true,title:'Remove '+X(e.id).n+'?'}))return;dropEx(e,'day')};
-  live.current={upd,upE,done,mv,link,warmup,remove,sheet:setSheet};
+  live.current={upd,upE,done,goEx,mv,link,warmup,remove,sheet:setSheet};
 
   const minTip=()=>{try{if(localStorage.getItem('forge:minTip'))return;localStorage.setItem('forge:minTip','1')}catch(e){return}note('Your workout keeps running. Tap the bar at the bottom to come back.')};
   const openW=()=>{setPop(null);setSheet(null);if(tab==='home'&&wv)return;setTab('home');setWv(true);const y=wvY.current;setTimeout(()=>window.scrollTo(0,y),60)};
+  // The small rest timer opens the full rest screen, from any screen and in both views.
+  const openRest=()=>{setPeek(false);if(wvw==='list'){listY.current=tab==='home'&&wv?window.scrollY:wvY.current;setBigRest(true)}openW();setTimeout(()=>window.scrollTo(0,0),70)};
   // Shortcuts on the app icon (manifest "shortcuts") open Forge with ?go=workout|food|weigh.
   scFn.current=g=>{if(g==='workout'){if(A)return openW();const te=S.sched[td];if(te&&S.plan[te.d]&&!S.sessions.some(s=>dk(s.date)===td))return start(te.d);note('No workout planned today. Pick one below.')}
     else if(g==='food'){setTab('body');setSheet({k:'food'})}else if(g==='weigh'){setTab('body');setPv('met')}};
   const minimise=()=>{wvY.current=window.scrollY;setWv(false);window.scrollTo(0,0);minTip()};
-  const logger=A&&(wvw==='focus'?h`<${FocusView} A=${A} act=${act} rest=${rest} setRest=${setRestT} peek=${peek} setPeek=${setPeek} lastOf=${lastOf} notes=${S.notes} gym=${gymOf(S.profile)} finish=${finish} discard=${discard} minimise=${minimise} view=${wvw} setView=${setView} td=${td}/>`:h`<div className="p-4"><div className="flex items-start justify-between gap-2 mb-1 mt-1"><button aria-label="Minimise workout" title="Minimise workout" className="tap w-11 h-11 -ml-1 shrink-0 rounded-full bg-well text-mute flex items-center justify-center" onClick=${minimise}><${Ic} n="down" s=${20}/></button><div className="flex-1 min-w-0"><div className="text-xs text-brand font-semibold flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-brand animate-pulse"></span>${!isLive(A)?'Logging for '+fmtDay(A.date):'In progress'}</div><h1 className="d text-[30px] leading-tight">${A.name}</h1></div><button className="tap text-mute text-sm font-semibold px-3 min-h-[40px] -mr-2 rounded-lg" onClick=${discard}>Discard</button></div>
+  const resting=rest.end>0&&restFull;
+  const logger=A&&(wvw==='focus'||resting?h`<${FocusView} A=${A} act=${act} rest=${rest} setRest=${setRestT} resting=${resting} aside=${()=>{setPeek(true);setBigRest(false)}} lastOf=${lastOf} notes=${S.notes} gym=${gymOf(S.profile)} finish=${finish} discard=${discard} minimise=${minimise} view=${wvw} setView=${setView} td=${td}/>`:h`<div className="p-4"><div className="flex items-start justify-between gap-2 mb-1 mt-1"><button aria-label="Minimise workout" title="Minimise workout" className="tap w-11 h-11 -ml-1 shrink-0 rounded-full bg-well text-mute flex items-center justify-center" onClick=${minimise}><${Ic} n="down" s=${20}/></button><div className="flex-1 min-w-0"><div className="text-xs text-brand font-semibold flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-brand animate-pulse"></span>${!isLive(A)?'Logging for '+fmtDay(A.date):'In progress'}</div><h1 className="d text-[30px] leading-tight">${A.name}</h1></div><button className="tap text-mute text-sm font-semibold px-3 min-h-[40px] -mr-2 rounded-lg" onClick=${discard}>Discard</button></div>
     <div className="flex justify-end mb-2"><${ViewToggle} v=${wvw} set=${setView}/></div><div className="text-xs text-mute mb-4 num">${A.ex.length} exercises · ${A.ex.reduce((a,e)=>a+e.sets.filter(q=>q.d&&!q.wu).length,0)} of ${A.ex.reduce((a,e)=>a+e.sets.filter(q=>!q.wu).length,0)} working sets done</div>
     ${A.ex.map((e,ei)=>h`<${ExCard} key=${e.id+'-'+ei} e=${e} ei=${ei} pv=${lastOf(e.id)} tip=${S.notes[e.id]} gp=${!!e.ss&&ei>0&&A.ex[ei-1].ss===e.ss} gn=${!!e.ss&&ei<A.ex.length-1&&A.ex[ei+1].ss===e.ss} hasNext=${ei<A.ex.length-1} act=${act}/>`)}
     <${Btn} v="s" c="w-full mt-1" on=${()=>setSheet({k:'add'})}><${Ic} n="plus" s=${18}/>Add exercise<//><${Btn} v="ok" c="w-full mt-2 !py-4 text-lg" on=${finish}>Finish workout<//></div>`);
@@ -977,7 +984,7 @@ function App({init}){
   const NAVT=[['home','Today','home'],['plan','Plan','cal'],['prog','Progress','chart'],['body','Body','body'],['lib','Library','book']];
   const view=tab==='pf'?h`<${Profile} ...${ctx} rebuild=${()=>setRedo(true)} regoal=${g=>{setS(s=>({...s,profile:{...s.profile,goal:g}}));setRedo(true)}} programs=${()=>{setTab('plan');setPv('pg')}} back=${()=>setTab('home')}/>`:tab==='me'?h`<${Settings} ...${ctx} tour=${openTour} rebuild=${()=>setRedo(true)} programs=${()=>{setTab('plan');setPv('pg')}} back=${()=>setTab('home')} cat=${cat} retry=${retry}/>`:tab==='home'?(wv&&logger||h`<${Home} ...${ctx} start=${start} go=${setTab} tour=${openTour} resume=${openW}/>`):tab==='plan'?h`<${Plan} key=${pv||'p'} v0=${pv} ...${ctx}/>`:tab==='prog'?h`<${Progress} S=${S} go=${setTab} sheet=${setSheet}/>`:tab==='body'?h`<${Body} key=${pv||'b'} v0=${pv} ...${ctx} rebuild=${g=>{setS(s=>({...s,profile:{...s.profile,goal:g}}));setRedo(true)}}/>`:h`<${Library} S=${S} sheet=${setSheet} cat=${cat} retry=${retry}/>`;
   const setRow=sh&&sh.k==='set'&&A&&A.ex[sh.ei]&&A.ex[sh.ei].sets[sh.si];
-  const bar=!!A&&!(tab==='home'&&wv)&&tour==null,restScreen=!!A&&tab==='home'&&wv&&wvw==='focus'&&!peek&&rest.end>0;
+  const bar=!!A&&!(tab==='home'&&wv)&&tour==null,restScreen=!!A&&tab==='home'&&wv&&resting;
   return h`<div className="max-w-md mx-auto min-h-screen" style=${{paddingBottom:`calc(${bar?212:150}px + env(safe-area-inset-bottom))`}}>${view}
     ${sh&&sh.k==='busy'&&A&&A.ex[sh.ei]&&h`<${BusySheet} S=${S} e=${A.ex[sh.ei]} isLast=${sh.ei===A.ex.length-1} alts=${quickAlts(X(A.ex[sh.ei].id),{inW,okEq,g:gym,done:doneIds})} later=${()=>later(sh.ei)} pick=${id=>swap(sh.ei,id,'day')} more=${()=>setSheet({k:'swap',ei:sh.ei})} close=${close}/>`}
     ${sh&&sh.k==='swap'&&A&&A.ex[sh.ei]&&h`<${Picker} t=${'Swap: '+MU[X(A.ex[sh.ei].id).m]} close=${close} scope=${scope} setScope=${setScope} scopes=${scopesFor(A.ex[sh.ei].id,'swap')} pick=${id=>swap(sh.ei,id,scope)} list=${swapList()}/>`}
@@ -1016,7 +1023,7 @@ function App({init}){
     ${tour!=null&&h`<${Tour} key=${'tour'+tour} start=${tour} close=${()=>setTour(null)}/>`}
     ${toast&&h`<div className="pop fixed left-4 right-4 z-[70] max-w-md mx-auto bg-fg text-ink rounded-2xl px-4 py-3 font-semibold shadow-2xl" style=${{top:'calc(12px + env(safe-area-inset-top))'}} role="status">${toast}</div>`}
     ${bar&&h`<${WorkoutBar} name=${A.name} t=${A.t} live=${isLive(A)} d=${A.ex.reduce((a,e)=>a+e.sets.filter(q=>q.d&&!q.wu).length,0)} tot=${A.ex.reduce((a,e)=>a+e.sets.filter(q=>!q.wu).length,0)} open=${openW}/>`}
-    ${rest.end>0&&!restScreen&&h`<${Rest} end=${rest.end} total=${rest.total} set=${setRestT} up=${bar} open=${bar?openW:null}/>`}
+    ${rest.end>0&&!restScreen&&h`<${Rest} end=${rest.end} total=${rest.total} set=${setRestT} up=${bar} open=${A?openRest:null}/>`}
     ${pop&&A&&tour==null&&!restScreen&&h`<${RestPop} end=${rest.end||pop.end} total=${rest.end?rest.total:pop.total} live=${rest.end>0} set=${setRestT} open=${openW} close=${()=>setPop(null)} note=${note}/>`}
     <nav className="navpad fixed bottom-0 left-0 right-0 z-40 bg-ink/90 border-t border-line" style=${{backdropFilter:'blur(16px)',WebkitBackdropFilter:'blur(16px)'}}><div className="max-w-md mx-auto grid grid-cols-5">${NAVT.map(t=>{const on=tab===t[0]||(t[0]==='home'&&(tab==='me'||tab==='pf'));return h`<button key=${t[0]} data-tour=${'nav-'+t[0]} aria-current=${on?'page':undefined} onClick=${()=>setTab(t[0])} className=${cls('tap pt-2 pb-1.5 text-[11px] font-semibold flex flex-col items-center gap-0.5 relative',on?'text-brand':'text-dim')}><${Ic} n=${t[2]} s=${23} w=${on?2.3:1.8}/>${t[1]}${t[0]==='home'&&A&&h`<span className="absolute top-1.5 right-[30%] w-2 h-2 rounded-full bg-ok"></span>`}</button>`})}</div></nav></div>`;
 }
