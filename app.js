@@ -141,10 +141,10 @@ function CardioSheet({date,setS,close,note}){const[f,sF]=useState({type:'Run',mi
     <${Btn} c="w-full mb-2" on=${()=>{if(!(+f.min>0))return note('Enter the duration in minutes');setS(s=>({...s,cardio:[...s.cardio,{id:Date.now(),day:date,type:f.type,min:+f.min,km:+f.km||0,kcal:+f.kcal||0}]}));note('Logged '+f.type.toLowerCase());close()}}>Save<//><//>`}
 // ───────── Food: manual entry and barcode scan (Open Food Facts) ─────────
 const r1=v=>Math.round(v*10)/10;
-async function offLookup(code){const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+encodeURIComponent(code)+'.json?fields=product_name,product_name_he,product_name_en,brands,nutriments,serving_quantity');
+async function offLookup(code){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),12000);try{const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+encodeURIComponent(code)+'.json?fields=product_name,product_name_he,product_name_en,brands,nutriments,serving_quantity',{signal:ac.signal});
   if(r.status===404)return null;if(!r.ok)throw new Error('http '+r.status);const j=await r.json();if(!j||!j.product||j.status===0)return null;const p=j.product,n=p.nutriments||{};
   const kc=n['energy-kcal_100g']!=null?+n['energy-kcal_100g']:n.energy_100g!=null?n.energy_100g/4.184:null;
-  return{code,name:((LANG==='he'&&p.product_name_he)||p.product_name||p.product_name_en||'').trim(),brand:(p.brands||'').split(',')[0].trim(),kcal:kc,p:+n.proteins_100g||0,c:+n.carbohydrates_100g||0,f:+n.fat_100g||0,serv:+p.serving_quantity||0}}
+  return{code,name:((LANG==='he'&&p.product_name_he)||p.product_name||p.product_name_en||'').trim(),brand:(p.brands||'').split(',')[0].trim(),kcal:kc,p:+n.proteins_100g||0,c:+n.carbohydrates_100g||0,f:+n.fat_100g||0,serv:+p.serving_quantity||0}}finally{clearTimeout(tm)}}
 // Native BarcodeDetector where the browser has it (Chrome on Android); otherwise a ZXing WebAssembly ponyfill, loaded on first use.
 let _bd=null;const BF=['ean_13','ean_8','upc_a','upc_e'];
 async function barcodeDetector(){if(_bd)return _bd;
@@ -498,7 +498,7 @@ async function setDiet(S,setS,note,ask,rebuild,d){const g=S.profile.goal,prev=S.
   else if(d==='cut'&&g!=='fat')note('Keep lifting heavy while you lose fat. Your plan stays the same.')}
 // ───────── Body ─────────
 function Photos({S,note,ask}){const[list,setList]=useState([]),[urls,setUrls]=useState({}),[pose,setPose]=useState('Front'),[day,setDay]=useState(today()),[cmp,setCmp]=useState([null,null]),[busy,setBusy]=useState(false);
-  const reload=async()=>{const a=(await DB.all('photos')).sort((x,y)=>x.day<y.day?-1:x.day>y.day?1:x.id-y.id);setList(a);setUrls(u=>{Object.values(u).forEach(URL.revokeObjectURL);const o={};a.forEach(p=>o[p.id]=URL.createObjectURL(p.blob));return o});setCmp(c=>[c[0]&&a.some(p=>p.id===c[0])?c[0]:(a[0]||{}).id,c[1]&&a.some(p=>p.id===c[1])?c[1]:(a[a.length-1]||{}).id])};
+  const reload=async()=>{const a=(await DB.all('photos')).sort((x,y)=>x.day<y.day?-1:x.day>y.day?1:x.id-y.id);setList(a);setUrls(u=>{Object.values(u).forEach(URL.revokeObjectURL);const o={};a.forEach(p=>{if(p.blob)o[p.id]=URL.createObjectURL(p.blob)});return o});setCmp(c=>[c[0]&&a.some(p=>p.id===c[0])?c[0]:(a[0]||{}).id,c[1]&&a.some(p=>p.id===c[1])?c[1]:(a[a.length-1]||{}).id])};
   useEffect(()=>{reload();return()=>setUrls(u=>{Object.values(u).forEach(URL.revokeObjectURL);return{}})},[]);
   const add=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;setBusy(true);try{const b=await compressImage(f);await DB.put('photos',{id:Date.now(),day,pose,blob:b});note('Photo saved');await reload()}catch(err){note('That file could not be read as an image')}setBusy(false)};
   const wOn=d=>{const w=S.weights.filter(q=>q.kg&&q.day<=d).sort((a,b)=>a.day<b.day?1:-1)[0];return w?w.kg+' kg':''};
@@ -565,13 +565,14 @@ function Library({S,sheet,cat,retry}){const[qs,setQs]=useState(''),[mf,setMf]=us
   ${!L.length&&h`<div className="text-center text-mute py-10">No exercises match these filters.</div>`}</div>`}
 
 // ───────── Settings ─────────
+const downloadJSON=d=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));a.download='forge-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
 const Toggle=({on,set,t,d})=>h`<button role="switch" aria-checked=${on} onClick=${()=>set(!on)} className="tap w-full flex items-center gap-3 text-left py-2.5"><span className="flex-1 min-w-0"><span className="block text-[15px]">${t}</span>${d&&h`<span className="block text-xs text-dim">${d}</span>`}</span><span className=${cls('w-12 h-7 rounded-full p-0.5 transition-colors shrink-0',on?'bg-brand':'bg-well')}><span className=${cls('block w-6 h-6 rounded-full bg-white shadow transition-transform',on?'translate-x-5 rtl:-translate-x-5':'')}></span></span></button>`;
 function Settings({S,setS,note,rebuild,back,programs,cat,retry,ask,sheet:setSheet,tour}){const[busy,setBusy]=useState(false);const[notif,setNotif]=useState(()=>{try{return 'Notification' in window&&Notification.permission==='granted'&&localStorage.getItem('forge:restNotify')!=='0'}catch(e){return false}});const pr=S.profile,sp=pa=>setS(s=>({...s,profile:{...s.profile,...pa}}));
   const[,bumpT]=useState(0);
   const thGrid=(f,cur)=>h`<div className="grid grid-cols-4 gap-2 mb-4 mt-2">${Object.entries(THEMES).filter(f).map(([k,t])=>{const on=cur===k;return h`<button key=${k} aria-pressed=${on} aria-label=${t.n+' theme'} onClick=${()=>{themeAuto()?setThemeSlot(k):setTheme(k);sp({theme:k});bumpT(x=>x+1)}} className=${cls('tap rounded-xl p-1.5 border-2 flex flex-col items-center gap-1',on?'border-brand':'border-transparent')}><span className="w-full aspect-square rounded-lg flex items-center justify-center" style=${{background:t.ink,boxShadow:'inset 0 0 0 1px rgba(128,128,128,.3)'}}><span className="w-1/2 aspect-square rounded-full" style=${{background:t.brand}}></span></span><span className="text-[11px] text-mute">${t.n}</span></button>`})}</div>`;
-  const exp=async()=>{setBusy(true);try{const d=await buildBackup(S),b=new Blob([JSON.stringify(d)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='forge-backup-'+today()+'.json';setS(s=>({...s,lastBackup:today()}));document.body.appendChild(a);a.click();a.remove();note('Backup exported'+(d.photos.length?' with '+d.photos.length+' photos':''))}catch(e){note('Export failed')}setBusy(false)};
+  const exp=async()=>{setBusy(true);try{const d=await buildBackup(S);downloadJSON(d);setS(s=>({...s,lastBackup:today()}));note('Backup exported'+(d.photos.length?' with '+d.photos.length+' photos':''))}catch(e){note('Export failed')}setBusy(false)};
   const imp=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(!await ask('Importing replaces all data on this device with the backup.',{yes:'Import',title:'Restore backup?'}))return;setBusy(true);try{const st=await readBackup(JSON.parse(await f.text()));(st.custom||[]).forEach(regCustom);setS({...fresh,...st,active:null});note('Backup restored')}catch(err){note('That file is not a Forge backup')}setBusy(false)};
-  const wipe=async()=>{if(!await ask('This deletes every workout, plan, photo and setting on this device. Export a backup first if you might need it.',{yes:'Delete everything',danger:true,title:'Delete all data?'}))return;try{await DB.del('kv','state');await DB.clear('photos')}catch(e){}[...LS_OLD,LS_FALLBACK].forEach(k=>localStorage.removeItem(k));localStorage.setItem('overload:wiped','1');location.reload()};
+  const wipe=async()=>{if(!await ask('This deletes every workout, plan, photo and setting on this device. Export a backup first if you might need it.',{yes:'Delete everything',danger:true,title:'Delete all data?'}))return;try{await DB.del('kv','state');await DB.put('kv','wiped','stamp');await DB.clear('photos')}catch(e){}[...LS_OLD,LS_FALLBACK].forEach(k=>localStorage.removeItem(k));localStorage.setItem('overload:wiped','1');location.reload()};
   return h`<div className="p-4"><button className="tap text-mute mb-1 flex items-center gap-1" onClick=${back}><${Ic} n="prev" s=${18}/>Today</button><${H1}>Settings<//>
   <${Card} c="mb-3"><div className="font-bold mb-3">Training</div>
     <${Lbl}>Training blocks<//><${Seg} v=${S.block?S.block.len:0} set=${n=>setS(s=>({...s,block:n?{start:(s.block&&s.block.start)||dk(mon(new Date())),len:n,auto:s.block?s.block.auto:true}:null}))} o=${[[0,'Off'],[4,'4 weeks'],[5,'5 weeks'],[6,'6 weeks']]}/>
@@ -609,8 +610,13 @@ function AvatarSheet({S,setS,close}){const p=S.profile,sp=pa=>setS(s=>({...s,pro
     <${Btn} c="w-full mb-2" on=${close}>Done<//><//>`}
 // ───────── What's new and Help ─────────
 // Bump APP_V with sw.js V. Add a NEWS entry for every version people should hear about; each person sees it once.
-const APP_V='4.15',SEEN_KEY='forge:seen';
+const APP_V='4.17',SEEN_KEY='forge:seen';
 const NEWS=[
+ {v:'4.17',items:[
+  ['info','A new version that fixes bugs','This update fixes problems with saving, loading and workouts. Your workouts and settings stay as they are.'],
+  ['check','Your data is safer','Forge no longer starts empty when the phone fails to read your data, and it tells you if a save did not work. A damaged backup file cannot erase your photos.'],
+  ['play','Change your plan during a workout','Rebuilding your plan keeps the workout you are in the middle of. After switching program, edits to that workout stay out of the new plan.'],
+  ['bolt','Offline from the first visit','Forge opens without a connection right after you install it, and your schedule no longer runs out after 26 weeks.']]},
  {v:'4.15',items:[
   ['play','A new workout screen','One set at a time with big numbers. Tap a number to type it, or use − and +. Up next shows what is left, and tapping an exercise jumps to it. Prefer the full list? Tap List.'],
   ['clock','Rest screen','Between sets: a big timer, the next set and the plates to load on each side of the bar. When rest ends, the next set comes up by itself.'],
@@ -772,7 +778,7 @@ function FocusView({A,act,rest,setRest,peek,setPeek,lastOf,notes,gym,finish,disc
   const d=A.ex.reduce((a,o)=>a+o.sets.filter(q=>q.d&&!q.wu).length,0),tot=A.ex.reduce((a,o)=>a+o.sets.filter(q=>!q.wu).length,0);
   const go=k=>{setFi(k);setPeek(true);window.scrollTo({top:0,behavior:'smooth'})};
   const head=h`<div className="flex items-center gap-2.5 mt-1"><button aria-label="Minimise workout" title="Minimise workout" className="tap w-11 h-11 shrink-0 rounded-full bg-well text-mute flex items-center justify-center" onClick=${minimise}><${Ic} n="down" s=${20}/></button>
-      <div className="flex-1 min-w-0"><h1 className="d text-[28px] leading-none truncate">${A.name}</h1><div className="text-xs text-mute mt-1">${A.date!==td?h`<span>Logging for</span> ${fmtDay(A.date)} · `:''}<${Elapsed} t=${A.t} live=${A.date===td} d=${d} tot=${tot}/></div></div>
+      <div className="flex-1 min-w-0"><h1 className="d text-[28px] leading-none truncate">${A.name}</h1><div className="text-xs text-mute mt-1">${!isLive(A)?h`<span>Logging for</span> ${fmtDay(A.date)} · `:''}<${Elapsed} t=${A.t} live=${isLive(A)} d=${d} tot=${tot}/></div></div>
       <button className="tap h-11 px-4 rounded-full bg-card border border-line font-bold text-sm" onClick=${async()=>{if(d&&d<tot&&!await ask(d+' of '+tot+' working sets done.',{yes:'Finish',title:'Finish workout?'}))return;finish()}}>Finish</button></div>
     <div className="flex gap-1.5 mt-3 mb-3" aria-hidden="true">${A.ex.map((o,k)=>{const ws=o.sets.filter(q=>!q.wu);if(!ws.length)return null;const cur=k===ei?ws.findIndex(q=>!q.d):-1;return h`<button key=${k} tabIndex="-1" onClick=${()=>go(k)} className="flex-1 flex gap-[3px] py-1.5">${ws.map((q,j)=>h`<i key=${j} className=${cls('flex-1 h-[5px] rounded-full',q.d?'bg-ok':j===cur?'bg-brand':'bg-well')}></i>`)}</button>`})}</div>`;
   if(!e)return h`<div className="p-4">${head}<${ViewToggle} v=${view} set=${setView}/><${Btn} v="s" c="w-full mt-4" on=${()=>act.sheet({k:'add'})}><${Ic} n="plus" s=${18}/>Add exercise<//></div>`;
@@ -834,6 +840,10 @@ function RemoveSheet({name,ticked,opts,go,close}){return h`<${Sheet} t="Remove e
 // The rest timer is kept on the phone, so it survives the app being closed in the background (iPhone often does that).
 const REST_KEY='forge:rest';
 const savedRest=()=>{try{const r=JSON.parse(localStorage.getItem(REST_KEY)||'null');return r&&r.end>0?r:null}catch(e){return null}};
+// The plan was replaced: a workout in progress goes on as a one-off, so edits to it never land in the new plan.
+const offPlan=a=>a?{...a,di:null}:null;
+// A workout started on its own date is live, also after midnight. Otherwise it is a past day being logged.
+const isLive=a=>dk(a.t)===a.date;
 function App({init}){
   const[S,setS]=useState(()=>({...fresh,...(init||{})})),[tab,setTab0]=useState('home'),[rest,setRest]=useState(()=>{const r=savedRest();return init&&init.active&&r&&r.end>Date.now()?r:{end:0,total:0}}),[toast,setToast]=useState(''),[redo,setRedo]=useState(false),[sheet,setSheet]=useState(null),[scope,setScope]=useState('day'),[cat,setCat]=useState({st:'loading',n:0}),[,bump]=useState(0),[tour,setTour]=useState(tourResume);
   WEEK0=S.profile&&S.profile.week===1?1:0;
@@ -856,12 +866,22 @@ function App({init}){
     document.addEventListener('visibilitychange',f);return()=>document.removeEventListener('visibilitychange',f)},[]);
   useBack(()=>{const a=tabs.current;tabs.current=a.length>1?a.slice(0,-1):['home'];setTab0(tabs.current[tabs.current.length-1])},tab!=='home'&&!redo&&!!S.profile);
   const tRef=useRef();const note=m=>{setToast(m);clearTimeout(tRef.current);tRef.current=setTimeout(()=>setToast(''),3200)};window.forgeNote=note;
-  useEffect(()=>{const t=setTimeout(()=>saveState(S),250);return()=>clearTimeout(t)},[S]);
-  useEffect(()=>{const f=()=>document.visibilityState==='hidden'&&saveState(S);document.addEventListener('visibilitychange',f);return()=>document.removeEventListener('visibilitychange',f)},[S]);
+  // Save shortly after each change, and at once when the app is hidden or closed. Unchanged data is never written again,
+  // so a window left open in the background cannot replace newer data with its old copy.
+  const Snow=useRef(S);Snow.current=S;const savedS=useRef(S),warned=useRef(false);
+  const persist=()=>{const s=Snow.current;if(s===savedS.current)return;savedS.current=s;saveState(s).then(ok=>{if(ok!==false){warned.current=false;return}if(savedS.current===s)savedS.current=null;if(!warned.current){warned.current=true;note('Could not save. Free up space on your phone, then export a backup in Settings.')}})};
+  useEffect(()=>{const t=setTimeout(persist,250);return()=>clearTimeout(t)},[S]);
+  // Back in front: pick up changes saved by another open window, and move on if the day changed while Forge was open.
+  useEffect(()=>{const hide=()=>persist(),day=()=>{if(dayRef.current!==today()){dayRef.current=today();bump(x=>x+1)}};
+    const show=async()=>{day();if(Snow.current!==savedS.current||!await savedElsewhere())return;try{const s=await loadState();if(Snow.current!==savedS.current)return;((s&&s.custom)||[]).forEach(regCustom);const n={...fresh,...(s||{})};savedS.current=n;setS(n)}catch(e){}};
+    const vis=()=>document.visibilityState==='hidden'?hide():show(),id=setInterval(day,30000);
+    document.addEventListener('visibilitychange',vis);addEventListener('focus',show);addEventListener('pagehide',hide);
+    return()=>{clearInterval(id);document.removeEventListener('visibilitychange',vis);removeEventListener('focus',show);removeEventListener('pagehide',hide)}},[]);
   const retry=async force=>{setCat({st:'loading',n:0});const r=await loadCatalog(force===true);setCat(r.ok?{st:'ok',n:r.n}:{st:'fail',n:0});bump(x=>x+1)};
   useEffect(()=>{retry();try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}if(init&&init._migratedFrom){note('Your earlier workout data was restored');setS(s=>{const n={...s};delete n._migratedFrom;return n})}},[]);
-  useEffect(()=>{if(S.profile&&!Object.keys(S.sched).length&&S.plan.length)setS(s=>({...s,sched:mkSched(s.plan.length,s.profile.days,s.profile.wd)}))},[]);
+  useEffect(()=>{if(!S.profile||!S.plan.length)return;if(!Object.keys(S.sched).length)setS(s=>({...s,sched:mkSched(s.plan.length,s.profile.days,s.profile.wd)}));else if(extendSched(S)!==S.sched)setS(s=>({...s,sched:extendSched(s)}))},[]);
   useEffect(()=>{window.scrollTo(0,0)},[tab]);
+  const dayRef=useRef(today());
   const goSc=useRef(new URLSearchParams(location.search).get('go')),scFn=useRef(null);
   useEffect(()=>{const g=goSc.current;if(!g||!scFn.current)return;goSc.current=null;try{history.replaceState(history.state,'',location.pathname)}catch(e){}scFn.current(g)},[!!S.profile,redo]);
   // "Match my phone": follow the phone switching between dark and light mode.
@@ -891,7 +911,7 @@ function App({init}){
   // A change's scope always starts at "Today only", so a past choice never edits the plan by surprise.
   useEffect(()=>{setScope('day')},[sheet&&sheet.k,sheet&&sheet.ei,sheet&&sheet.di]);
   if(!S.profile||redo)return h`<${Onboard} init=${S.profile} cancel=${S.profile?()=>setRedo(false):null} onDone=${(p,ch)=>{if(!S.profile)markSeen();const pg=ch&&ch!=='custom'&&PROGRAMS.find(q=>q.id===ch);const pl=pg?safePlan(progPlan(pg),p):gen(p);const days=pg?pg.days:p.days,wd=pg&&pg.days!==p.wd.length?null:p.wd;
-    setS(s=>({...s,profile:(({start,...q})=>({...s.profile,...q,days,wd}))(p),plan:pl,sched:mkSched(pl.length,days,wd,p.start&&p.start>today()?p.start:null),active:null,programId:pg?pg.id:null,planEdited:false,block:{start:dk(mon(p.start&&p.start>today()?p.start+'T12:00:00':new Date())),len:p.level==='new'||p.level==='beginner'?6:5,auto:true},deloadWk:null}));setRedo(false);setTab('home');note(pg?pg.n+' is ready':'Your personalised plan is ready')}}/>`;
+    setS(s=>({...s,profile:(({start,...q})=>({...s.profile,...q,days,wd}))(p),plan:pl,sched:mkSched(pl.length,days,wd,p.start&&p.start>today()?p.start:null),active:offPlan(s.active),programId:pg?pg.id:null,planEdited:false,block:{start:dk(mon(p.start&&p.start>today()?p.start+'T12:00:00':new Date())),len:p.level==='new'||p.level==='beginner'?6:5,auto:true},deloadWk:null}));setRedo(false);setTab('home');note(pg?pg.n+' is ready':'Your personalised plan is ready')}}/>`;
   const bw=S.profile.bw,A=S.active,td=today();
   const begin=(d,di,date,ready)=>{setS(s=>{const bi=blockInfo(s),dl=!!(bi&&bi.deload);return{...s,ready:ready!=null?{...(s.ready||{}),[date||td]:ready}:s.ready,active:{di,name:d.name,t:Date.now(),date:date||td,ready,deload:dl,ex:d.ex.map(e=>mkEx(s,e,ready,dl))}}});setWv(true);wvY.current=0;setSheet(null);setTab('home');window.scrollTo(0,0)};
   const start=(di,date)=>{if(S.active)return note('Finish or discard your current workout first');const d=S.plan[di];if(!d||!d.ex.length)return note('Add exercises to this workout first');if(date&&date!==td)return begin(d,di,date,null);setSheet({k:'ready',go:r=>begin(d,di,td,r)})};
@@ -921,7 +941,7 @@ function App({init}){
     upd(ei,si,{d:q.d?0:1})};
   const finish=async()=>{const sets=A.ex.flatMap(e=>e.sets.filter(q=>q.d).map(q=>X(e.id).mode==='time'?{ex:e.id,w:0,r:0,sec:+q.sec,...(q.wu?{wu:1}:{})}:{ex:e.id,w:+q.w||0,r:+q.r,...(q.wu?{wu:1}:{}),...(q.ty?{ty:q.ty}:{}),...(q.rir!==undefined&&q.rir!==''?{rir:+q.rir}:{})}));
     if(!sets.length){if(await ask('No sets are ticked, so nothing will be saved.',{yes:'Discard workout',danger:true,title:'Empty workout'})){setS(s=>({...s,active:null}));setRest({end:0,total:0})}return}
-    const date=A.date===td?new Date().toISOString():new Date(A.date+'T12:00:00').toISOString(),sess={id:Date.now(),date,name:A.name,dur:Math.round((Date.now()-A.t)/60000),sets};
+    const date=isLive(A)?new Date(dk(new Date())===A.date?Date.now():A.t).toISOString():new Date(A.date+'T12:00:00').toISOString(),sess={id:Date.now(),date,name:A.name,dur:Math.round((Date.now()-A.t)/60000),sets};
     const prior=S.sessions.filter(s=>s.date<date),sum=summarize(sess,prior,bw);
     sum.prs.forEach(p=>{const t=p.kind==='time'?sets.find(t=>t.ex===p.ex&&!t.wu&&t.sec===p.val):sets.find(t=>t.ex===p.ex&&!t.wu&&t.w===p.w&&t.r===p.r);if(t)t.pr=1});
     setS(s=>({...s,active:null,lastDeload:A.deload?dk(mon(new Date())):s.lastDeload,sessions:[...s.sessions,sess].sort((a,b)=>a.date<b.date?-1:1)}));setRest({end:0,total:0});setSheet({k:'sum',sum})};
@@ -940,7 +960,7 @@ function App({init}){
   scFn.current=g=>{if(g==='workout'){if(A)return openW();const te=S.sched[td];if(te&&S.plan[te.d]&&!S.sessions.some(s=>dk(s.date)===td))return start(te.d);note('No workout planned today. Pick one below.')}
     else if(g==='food'){setTab('body');setSheet({k:'food'})}else if(g==='weigh'){setTab('body');setPv('met')}};
   const minimise=()=>{wvY.current=window.scrollY;setWv(false);window.scrollTo(0,0);minTip()};
-  const logger=A&&(wvw==='focus'?h`<${FocusView} A=${A} act=${act} rest=${rest} setRest=${setRestT} peek=${peek} setPeek=${setPeek} lastOf=${lastOf} notes=${S.notes} gym=${gymOf(S.profile)} finish=${finish} discard=${discard} minimise=${minimise} view=${wvw} setView=${setView} td=${td}/>`:h`<div className="p-4"><div className="flex items-start justify-between gap-2 mb-1 mt-1"><button aria-label="Minimise workout" title="Minimise workout" className="tap w-11 h-11 -ml-1 shrink-0 rounded-full bg-well text-mute flex items-center justify-center" onClick=${minimise}><${Ic} n="down" s=${20}/></button><div className="flex-1 min-w-0"><div className="text-xs text-brand font-semibold flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-brand animate-pulse"></span>${A.date!==td?'Logging for '+fmtDay(A.date):'In progress'}</div><h1 className="d text-[30px] leading-tight">${A.name}</h1></div><button className="tap text-mute text-sm font-semibold px-3 min-h-[40px] -mr-2 rounded-lg" onClick=${discard}>Discard</button></div>
+  const logger=A&&(wvw==='focus'?h`<${FocusView} A=${A} act=${act} rest=${rest} setRest=${setRestT} peek=${peek} setPeek=${setPeek} lastOf=${lastOf} notes=${S.notes} gym=${gymOf(S.profile)} finish=${finish} discard=${discard} minimise=${minimise} view=${wvw} setView=${setView} td=${td}/>`:h`<div className="p-4"><div className="flex items-start justify-between gap-2 mb-1 mt-1"><button aria-label="Minimise workout" title="Minimise workout" className="tap w-11 h-11 -ml-1 shrink-0 rounded-full bg-well text-mute flex items-center justify-center" onClick=${minimise}><${Ic} n="down" s=${20}/></button><div className="flex-1 min-w-0"><div className="text-xs text-brand font-semibold flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-brand animate-pulse"></span>${!isLive(A)?'Logging for '+fmtDay(A.date):'In progress'}</div><h1 className="d text-[30px] leading-tight">${A.name}</h1></div><button className="tap text-mute text-sm font-semibold px-3 min-h-[40px] -mr-2 rounded-lg" onClick=${discard}>Discard</button></div>
     <div className="flex justify-end mb-2"><${ViewToggle} v=${wvw} set=${setView}/></div><div className="text-xs text-mute mb-4 num">${A.ex.length} exercises · ${A.ex.reduce((a,e)=>a+e.sets.filter(q=>q.d&&!q.wu).length,0)} of ${A.ex.reduce((a,e)=>a+e.sets.filter(q=>!q.wu).length,0)} working sets done</div>
     ${A.ex.map((e,ei)=>h`<${ExCard} key=${e.id+'-'+ei} e=${e} ei=${ei} pv=${lastOf(e.id)} tip=${S.notes[e.id]} gp=${!!e.ss&&ei>0&&A.ex[ei-1].ss===e.ss} gn=${!!e.ss&&ei<A.ex.length-1&&A.ex[ei+1].ss===e.ss} hasNext=${ei<A.ex.length-1} act=${act}/>`)}
     <${Btn} v="s" c="w-full mt-1" on=${()=>setSheet({k:'add'})}><${Ic} n="plus" s=${18}/>Add exercise<//><${Btn} v="ok" c="w-full mt-2 !py-4 text-lg" on=${finish}>Finish workout<//></div>`);
@@ -991,22 +1011,36 @@ function App({init}){
     ${sh&&sh.k==='recap'&&h`<${RecapSheet} S=${S} close=${close} note=${note}/>`}
     ${sh&&sh.k==='week'&&h`<${WeekSheet} S=${S} close=${close}/>`}
     ${sh&&sh.k==='foodprefs'&&h`<${FoodPrefsSheet} S=${S} setS=${setS} close=${close}/>`}
-    ${sh&&sh.k==='prog'&&h`<${ProgramSheet} S=${S} pg=${PROGRAMS.find(p=>p.id===sh.id)} close=${close} apply=${async()=>{const pg=PROGRAMS.find(p=>p.id===sh.id);if(!await ask('This replaces your current workouts and upcoming schedule with "'+pg.n+'". Your history is kept.',{yes:'Use program',title:'Switch program?'}))return;const pl=safePlan(progPlan(pg),S.profile);setS(s=>{const wd=s.profile.wd&&s.profile.wd.length===pg.days?s.profile.wd:null;return{...s,plan:pl,sched:mkSched(pl.length,pg.days,wd),programId:pg.id,planEdited:false,profile:{...s.profile,days:pg.days,wd}}});setSheet({k:'sched',fresh:1});note(pg.n+' is now your plan')}}/>`}
+    ${sh&&sh.k==='prog'&&h`<${ProgramSheet} S=${S} pg=${PROGRAMS.find(p=>p.id===sh.id)} close=${close} apply=${async()=>{const pg=PROGRAMS.find(p=>p.id===sh.id);if(!await ask('This replaces your current workouts and upcoming schedule with "'+pg.n+'". Your history is kept.',{yes:'Use program',title:'Switch program?'}))return;const pl=safePlan(progPlan(pg),S.profile);setS(s=>{const wd=s.profile.wd&&s.profile.wd.length===pg.days?s.profile.wd:null;return{...s,active:offPlan(s.active),plan:pl,sched:mkSched(pl.length,pg.days,wd),programId:pg.id,planEdited:false,profile:{...s.profile,days:pg.days,wd}}});setSheet({k:'sched',fresh:1});note(pg.n+' is now your plan')}}/>`}
     <${AskHost}/>
     ${tour!=null&&h`<${Tour} key=${'tour'+tour} start=${tour} close=${()=>setTour(null)}/>`}
     ${toast&&h`<div className="pop fixed left-4 right-4 z-[70] max-w-md mx-auto bg-fg text-ink rounded-2xl px-4 py-3 font-semibold shadow-2xl" style=${{top:'calc(12px + env(safe-area-inset-top))'}} role="status">${toast}</div>`}
-    ${bar&&h`<${WorkoutBar} name=${A.name} t=${A.t} live=${A.date===td} d=${A.ex.reduce((a,e)=>a+e.sets.filter(q=>q.d&&!q.wu).length,0)} tot=${A.ex.reduce((a,e)=>a+e.sets.filter(q=>!q.wu).length,0)} open=${openW}/>`}
+    ${bar&&h`<${WorkoutBar} name=${A.name} t=${A.t} live=${isLive(A)} d=${A.ex.reduce((a,e)=>a+e.sets.filter(q=>q.d&&!q.wu).length,0)} tot=${A.ex.reduce((a,e)=>a+e.sets.filter(q=>!q.wu).length,0)} open=${openW}/>`}
     ${rest.end>0&&!restScreen&&h`<${Rest} end=${rest.end} total=${rest.total} set=${setRestT} up=${bar} open=${bar?openW:null}/>`}
     ${pop&&A&&tour==null&&!restScreen&&h`<${RestPop} end=${rest.end||pop.end} total=${rest.end?rest.total:pop.total} live=${rest.end>0} set=${setRestT} open=${openW} close=${()=>setPop(null)} note=${note}/>`}
     <nav className="navpad fixed bottom-0 left-0 right-0 z-40 bg-ink/90 border-t border-line" style=${{backdropFilter:'blur(16px)',WebkitBackdropFilter:'blur(16px)'}}><div className="max-w-md mx-auto grid grid-cols-5">${NAVT.map(t=>{const on=tab===t[0]||(t[0]==='home'&&(tab==='me'||tab==='pf'));return h`<button key=${t[0]} data-tour=${'nav-'+t[0]} aria-current=${on?'page':undefined} onClick=${()=>setTab(t[0])} className=${cls('tap pt-2 pb-1.5 text-[11px] font-semibold flex flex-col items-center gap-0.5 relative',on?'text-brand':'text-dim')}><${Ic} n=${t[2]} s=${23} w=${on?2.3:1.8}/>${t[1]}${t[0]==='home'&&A&&h`<span className="absolute top-1.5 right-[30%] w-2 h-2 rounded-full bg-ok"></span>`}</button>`})}</div></nav></div>`;
 }
 
+// ───────── When something breaks ─────────
+// A readable screen instead of a blank one. Nothing is written to storage from here, so the saved data stays as it was.
+function Trouble({t,d,backup}){const[busy,setBusy]=useState(false),[msg,setMsg]=useState('');
+  const exp=async()=>{setBusy(true);try{const s=await DB.get('kv','state');if(!s)throw new Error('empty');downloadJSON(await buildBackup(s));setMsg('Backup exported')}catch(e){setMsg('Export failed')}setBusy(false)};
+  return h`<div className="max-w-md mx-auto min-h-[80vh] p-6 flex flex-col items-center justify-center text-center gap-3" role="alert"><${Logo} s=${56}/><h1 className="d text-[32px] leading-tight">${t}</h1><p className="text-mute mb-2">${d}</p>
+    <${Btn} c="w-full" on=${()=>location.reload()}>Try again<//>${backup&&h`<${Btn} v="s" c="w-full" dis=${busy} on=${exp}>${busy?'Working…':'Export backup (JSON)'}<//>`}${msg&&h`<p className="text-sm text-mute" role="status">${msg}</p>`}</div>`}
+class Guard extends React.Component{constructor(p){super(p);this.state={err:null}}
+  static getDerivedStateFromError(err){return{err}}
+  componentDidCatch(e){console.error(e)}
+  render(){return this.state.err?h`<${Trouble} t="Something went wrong" d="Your saved workouts are still on this phone. Try again, and export a backup if it keeps happening." backup/>`:this.props.children}}
+
 // ───────── Boot: open IndexedDB, migrate v1/v2 LocalStorage once, register custom exercises ─────────
-(async()=>{let s=null;try{s=await loadState()}catch(e){console.warn(e)}
-  if(localStorage.getItem('overload:wiped')){localStorage.removeItem('overload:wiped');s=null}
+window.forgeStarted=true;
+(async()=>{let s=null,bad=false;
+  try{s=await loadState()}catch(e){console.warn(e);await new Promise(r=>setTimeout(r,600));try{s=await loadState()}catch(e2){bad=true}}
+  if(window.forgeErr)return; // index.html shows what to do
+  if(localStorage.getItem('overload:wiped')){localStorage.removeItem('overload:wiped');s=null;bad=false}
   ((s&&s.custom)||[]).forEach(regCustom);
-  const root=document.getElementById('root');startTranslator(document.body);initBack();
-  ReactDOM.createRoot(root).render(h`<${App} init=${s}/>`)})();
+  const root=document.getElementById('root');startTranslator(document.body);if(!bad)initBack();
+  ReactDOM.createRoot(root).render(bad?h`<${Trouble} t="Could not open your data" d="Your workouts are still on this phone, but the browser could not read them just now. Close Forge completely and open it again."/>`:h`<${Guard}><${App} init=${s}/><//>`)})();
 // When an update takes over right after opening, reload once so the new version shows immediately.
 if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller,t0=Date.now();let done=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done&&Date.now()-t0<10000){done=true;location.reload()}});

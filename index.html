@@ -5,7 +5,8 @@
 <meta name="author" content="Nir Amar"><meta name="copyright" content="© 2026 Nir Amar. All rights reserved.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Forge — personalised strength plans, smart targets and progress tracking.">
-<meta name="theme-color" content="#0C0D10"><link rel="manifest" href="manifest.json" crossorigin="use-credentials">
+<!-- Browser page translation rewrites text nodes and crashes React; Forge has its own Hebrew. -->
+<meta name="google" content="notranslate"><meta name="theme-color" content="#0C0D10"><link rel="manifest" href="manifest.json" crossorigin="use-credentials">
 <link rel="icon" type="image/svg+xml" href="icon.svg"><link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Forge">
@@ -54,10 +55,19 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
 .tour-ring{animation:ring 3s linear infinite}@keyframes ring{from{stroke-dashoffset:0}to{stroke-dashoffset:94.2}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
-</head><body><div id="root"><div style="display:flex;height:80vh;align-items:center;justify-content:center;color:#858A96;font:600 14px system-ui">Loading Forge…</div></div>
+</head><body><script>
+// Note any app file that fails to load or run, so the check at the end of this page can say so.
+addEventListener('error',function(e){var t=e.target;if(!window.forgeStarted&&(t&&t.tagName==='SCRIPT'?t.src:e.filename||'').indexOf(location.origin)===0)window.forgeErr=true},true);
+</script><div id="root"><div style="display:flex;height:80vh;align-items:center;justify-content:center;color:#858A96;font:600 14px system-ui">Loading Forge…</div></div>
 <script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
 <script src="exercises.js"></script><script src="content.js"></script><script src="logic.js"></script><script src="i18n.js"></script><script src="he.js"></script><script src="ui.js"></script><script src="tour.js"></script><script src="app.js"></script>
-<script>if(!window.React||!window.ReactDOM||!window.htm)document.getElementById('root').innerHTML='<div style="display:flex;flex-direction:column;gap:14px;height:80vh;align-items:center;justify-content:center;text-align:center;padding:24px;color:#F2F2F4;font:600 15px system-ui">Forge could not load. Connect to the internet once so it can be saved for offline use.<button onclick="location.reload()" style="font:inherit;color:#fff;background:#FF6B35;color:#0C0D10;border:0;border-radius:12px;padding:12px 20px">Try again</button></div>'</script>
+<script>
+// If a file did not load, say so instead of staying on "Loading Forge…".
+(function(){var he=false;try{he=localStorage.getItem('forge:lang')==='he'}catch(e){}
+  function fail(en,iw){document.getElementById('root').innerHTML='<div style="display:flex;flex-direction:column;gap:14px;height:80vh;align-items:center;justify-content:center;text-align:center;padding:24px;color:rgb(var(--fg));font:600 15px system-ui">'+(he?iw:en)+'<button onclick="location.reload()" style="font:inherit;background:#FF6B35;color:#0C0D10;border:0;border-radius:12px;padding:12px 20px">'+(he?'נסו שוב':'Try again')+'</button></div>'}
+  if(!window.React||!window.ReactDOM||!window.htm)fail('Forge could not load. Connect to the internet once so it can be saved for offline use.','הטעינה של Forge נכשלה. התחברו פעם אחת לאינטרנט כדי לשמור אותה לשימוש בלי רשת.');
+  else if(!window.forgeStarted||window.forgeErr)fail('Part of Forge did not load. Your data is safe. Check your connection and try again.','חלק מ-Forge לא נטען. הנתונים שלכם שמורים. בדקו את החיבור ונסו שוב.')})();
+</script>
 </body></html>

@@ -115,12 +115,17 @@ const nextWeekStart=(now=new Date())=>{const d=mon(now);d.setDate(d.getDate()+7)
 const DOW=(i)=>(LANG==='he'?'אבגדהוש':'SMTWTFS')[(i+WEEK0)%7];
 const WD={2:[1,4],3:[1,3,5],4:[1,2,4,5],5:[1,2,3,5,6],6:[1,2,3,4,5,6]};
 // Schedule the plan's workouts in order on the chosen weekdays, from `start` (a YYYY-MM-DD key, default today), beginning with workout `first`.
-function mkSched(n,days,wd,start,first=0){const W=Array.isArray(wd)&&wd.length?wd:(WD[days]||WD[3]);const s={},d=start?new Date(start+'T12:00:00'):new Date();d.setHours(12,0,0,0);let i=first||0;for(let k=0;k<182;k++){if(W.includes(d.getDay()))s[dk(d)]={d:i++%n};d.setDate(d.getDate()+1)}return s}
+function mkSched(n,days,wd,start,first=0){const W=Array.isArray(wd)&&wd.length?wd:(WD[days]||WD[3]);const s={};if(!(n>0))return s;const d=start?new Date(start+'T12:00:00'):new Date();d.setHours(12,0,0,0);let i=first||0;for(let k=0;k<182;k++){if(W.includes(d.getDay()))s[dk(d)]={d:i++%n};d.setDate(d.getDate()+1)}return s}
+// A schedule covers 26 weeks. When less than 4 weeks are left, carry the rotation on from the last planned day.
+function extendSched(S,now=new Date()){const ks=Object.keys(S.sched||{}).sort(),last=ks[ks.length-1],p=S.profile,lim=new Date(now);lim.setDate(lim.getDate()+28);
+  if(!last||!p||!S.plan.length||last>=dk(lim))return S.sched;
+  const nx=new Date(last+'T12:00:00');nx.setDate(nx.getDate()+1);const t=dk(now),start=dk(nx)>t?dk(nx):t;
+  return{...S.sched,...mkSched(S.plan.length,p.days,p.wd,start,((+S.sched[last].d||0)+1)%S.plan.length)}}
 // Approximate weekly working-set landmarks [MEV, MAV low, MAV high]; secondary muscles count half a set.
 const LM={ch:[8,12,20],ba:[8,14,22],sh:[6,12,20],bi:[6,10,18],tr:[4,8,16],qu:[6,10,18],ha:[4,8,14],gl:[0,4,12],ca:[6,10,16],co:[0,6,14]};
 function setVol(sets){const v={};Object.keys(MU).forEach(m=>v[m]=0);sets.forEach(t=>{if(t.wu)return;const x=X(t.ex);v[x.m]+=1;x.s&&x.s.split(',').forEach(m=>{if(m in v)v[m]+=.5})});return v}
 function weekVol(sessions,ws){const a=dk(ws),b=new Date(ws);b.setDate(b.getDate()+7);const z=dk(b);return setVol(sessions.filter(s=>{const k=dk(s.date);return k>=a&&k<z}).flatMap(s=>s.sets))}
-function wkStreak(sessions,goal){const c={};sessions.forEach(s=>{const k=dk(mon(s.date));c[k]=(c[k]||0)+1});let d=mon(new Date()),n=0;if((c[dk(d)]||0)<goal)d.setDate(d.getDate()-7);while((c[dk(d)]||0)>=goal){n++;d.setDate(d.getDate()-7)}return n}
+function wkStreak(sessions,goal){goal=Math.max(1,+goal||3);const c={};sessions.forEach(s=>{const k=dk(mon(s.date));c[k]=(c[k]||0)+1});let d=mon(new Date()),n=0;if((c[dk(d)]||0)<goal)d.setDate(d.getDate()-7);while((c[dk(d)]||0)>=goal){n++;d.setDate(d.getDate()-7)}return n}
 
 // ───────── Workout summary & PRs ─────────
 function summarize(sess,prior,bw){const work=sess.sets.filter(t=>!t.wu),prs=[];const best=bestMap(prior,bw);
@@ -312,24 +317,51 @@ function weekCheck(S,now=new Date()){const b=mon(now),a=new Date(b);a.setDate(a.
   return{from:A,to:B,key:B,any,done,planned,sets:work.length,prs,ready,dw,nWi,kcal,tk:tg.kcal,logged:tot.length,pHit,habits:hd,tips:tips.slice(0,4)}}
 
 // ───────── Storage: IndexedDB (overload_db) with in-memory fallback ─────────
+// Phones can drop the database connection while the app is in the background. tx() reopens it and tries once more.
 const DB=(()=>{let db=null;const mem={kv:{},photos:{}};
-  const open=()=>new Promise(res=>{try{const r=indexedDB.open('overload_db',1);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('kv'))d.createObjectStore('kv');if(!d.objectStoreNames.contains('photos'))d.createObjectStore('photos',{keyPath:'id'})};r.onsuccess=()=>{db=r.result;res(true)};r.onerror=()=>res(false);r.onblocked=()=>res(false)}catch(e){res(false)}});
-  const tx=(st,mode,fn)=>new Promise((res,rej)=>{const t=db.transaction(st,mode),q=fn(t.objectStore(st));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)});
+  const open=()=>new Promise(res=>{const id=setTimeout(()=>res(false),8000),end=v=>{clearTimeout(id);res(v)};
+    try{const r=indexedDB.open('overload_db',1);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('kv'))d.createObjectStore('kv');if(!d.objectStoreNames.contains('photos'))d.createObjectStore('photos',{keyPath:'id'})};
+      r.onsuccess=()=>{db=r.result;db.onversionchange=()=>db.close();end(true)};r.onerror=()=>end(false);r.onblocked=()=>end(false)}catch(e){end(false)}});
+  const run=(st,mode,fn)=>new Promise((res,rej)=>{const t=db.transaction(st,mode),q=fn(t.objectStore(st));if(mode==='readwrite'&&t.commit)t.commit(); // finishes even if the page is closing
+    t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)});
+  const tx=async(...a)=>{try{return await run(...a)}catch(e){if(e&&e.name==='QuotaExceededError'||!await open())throw e;return run(...a)}};
   return{open,ok:()=>!!db,
     get:(st,k)=>db?tx(st,'readonly',s=>s.get(k)):Promise.resolve(mem[st][k]),
     put:(st,v,k)=>db?tx(st,'readwrite',s=>k===undefined?s.put(v):s.put(v,k)):(mem[st][k===undefined?v.id:k]=v,Promise.resolve()),
     del:(st,k)=>db?tx(st,'readwrite',s=>s.delete(k)):(delete mem[st][k],Promise.resolve()),
     all:st=>db?tx(st,'readonly',s=>s.getAll()):Promise.resolve(Object.values(mem[st])),
-    clear:st=>db?tx(st,'readwrite',s=>s.clear()):(mem[st]={},Promise.resolve())}})();
+    clear:st=>db?tx(st,'readwrite',s=>s.clear()):(mem[st]={},Promise.resolve()),
+    // One transaction, so either everything is written or nothing changes.
+    putState:(v,stamp)=>tx('kv','readwrite',s=>{s.put(stamp,'stamp');return s.put(v,'state')}),
+    replaceAll:(st,list)=>db?tx(st,'readwrite',s=>{s.clear();list.forEach(v=>s.put(v))}):(mem[st]=Object.fromEntries(list.map(v=>[v.id,v])),Promise.resolve())}})();
 const LS_OLD=['forge:v2','forge:v1'],LS_FALLBACK='overload:state';
+// Fill in anything missing or of the wrong type, so damaged or very old data cannot stop the app from opening.
+const isObj=v=>!!v&&typeof v==='object'&&!Array.isArray(v),list=v=>Array.isArray(v)?v.filter(isObj):[];
+function cleanState(s){if(!isObj(s))return null;const o={...s};
+  ['sched','nutrition','notes','lessons','ready','myFoods'].forEach(k=>{if(!isObj(o[k]))o[k]={}});
+  ['cardio','weights','meals'].forEach(k=>o[k]=list(o[k]));
+  o.custom=list(o.custom).filter(c=>c.id!=null&&typeof c.n==='string'&&MU[c.m]);
+  o.plan=list(o.plan).map(d=>({...d,ex:list(d.ex).map(e=>Array.isArray(e.rep)?e:{...e,rep:[8,12]})}));
+  o.sessions=list(o.sessions).filter(q=>Array.isArray(q.sets)&&!isNaN(new Date(q.date))).map(q=>({...q,sets:list(q.sets)}));
+  o.nutrition=Object.fromEntries(Object.entries(o.nutrition).map(([k,v])=>[k,list(v)]));
+  if(!isObj(o.habits)||!Array.isArray(o.habits.list)||!isObj(o.habits.log))delete o.habits;
+  if(o.active&&!(isObj(o.active)&&Array.isArray(o.active.ex)&&o.active.ex.every(e=>isObj(e)&&Array.isArray(e.sets))))o.active=null;
+  if(!isObj(o.profile))o.profile=null;return o}
+// Has this phone used Forge before? Then a database that will not open is a fault, not a new user.
+const usedBefore=()=>{try{return['gym_app_tutorial_completed','forge:seen','overload:migrated'].some(k=>localStorage.getItem(k))}catch(e){return false}};
+// Throws when saved data exists but cannot be read. The caller must not start empty then: that would overwrite it.
 async function loadState(){
   const ok=await DB.open();let s=null;
-  if(ok){try{s=await DB.get('kv','state')}catch(e){}}
-  else{try{s=JSON.parse(localStorage.getItem(LS_FALLBACK))}catch(e){}}
+  if(ok)s=await DB.get('kv','state');
+  else{try{s=JSON.parse(localStorage.getItem(LS_FALLBACK))}catch(e){}if(!s&&usedBefore())throw new Error('storage unavailable')}
   if(!s){for(const k of LS_OLD){try{const v=JSON.parse(localStorage.getItem(k));if(v&&v.profile){s=v;s._migratedFrom=k;break}}catch(e){}}
     if(s){try{ok?await DB.put('kv',s,'state'):localStorage.setItem(LS_FALLBACK,JSON.stringify(s));localStorage.setItem('overload:migrated',new Date().toISOString())}catch(e){}}}
-  return s}
-async function saveState(s){try{if(DB.ok())await DB.put('kv',s,'state');else localStorage.setItem(LS_FALLBACK,JSON.stringify(s))}catch(e){console.warn('save failed',e)}}
+  _seen=ok?await DB.get('kv','stamp'):undefined;return cleanState(s)}
+// Every save carries a stamp. A stamp this window has not seen means another open window (or the browser tab) saved since.
+let _seen;const WIN=Math.random().toString(36).slice(2);let _n=0;
+const savedElsewhere=async()=>{try{return DB.ok()&&(await DB.get('kv','stamp'))!==_seen}catch(e){return false}};
+// Resolves to false when the data could not be written.
+async function saveState(s){try{if(DB.ok()){const st=WIN+(++_n),old=_seen;_seen=st;try{await DB.putState(s,st)}catch(e){if(_seen===st)_seen=old;throw e}}else localStorage.setItem(LS_FALLBACK,JSON.stringify(s));return true}catch(e){console.warn('save failed',e);return false}}
 async function loadCatalog(force){
   if(!force){try{const raw=await DB.get('kv','catalog');if(raw&&raw.length){regCatalog(raw);return{ok:1,n:raw.length}}}catch(e){}}
   for(const u of CATALOG_URLS){try{const r=await fetch(u,{cache:'no-store'});if(!r.ok)continue;const j=await r.json();if(!Array.isArray(j)||j.length<50)continue;
@@ -341,13 +373,15 @@ async function loadCatalog(force){
 async function compressImage(file,max=1280,q=.8){const url=URL.createObjectURL(file);try{
   const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('Not an image'));i.src=url});
   const sc=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*sc);c.height=Math.round(img.naturalHeight*sc);
-  c.getContext('2d').drawImage(img,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,'image/jpeg',q))}finally{URL.revokeObjectURL(url)}}
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height);return await new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('Could not encode')),'image/jpeg',q))}finally{URL.revokeObjectURL(url)}}
 const blobToData=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(b)});
 const dataToBlob=async d=>(await fetch(d)).blob();
 async function buildBackup(S){const ph=await DB.all('photos');return{app:'overload',v:3,exported:new Date().toISOString(),state:S,photos:await Promise.all(ph.map(async p=>({id:p.id,day:p.day,pose:p.pose,data:await blobToData(p.blob)})))}}
 async function readBackup(d){let state,photos=null;
   if(d&&(d.app==='overload'||d.app==='forge')&&d.state){state=d.state;photos=d.photos||[]}else if(d&&d.profile&&d.sessions&&d.plan)state=d;else throw new Error('bad');
-  if(photos){await DB.clear('photos');for(const p of photos){if(typeof p.data==='string'&&p.data.startsWith('data:image/'))await DB.put('photos',{id:p.id,day:p.day,pose:p.pose||'Front',blob:await dataToBlob(p.data)})}}
+  state=cleanState(state);if(!state)throw new Error('bad');
+  // Decode every photo first. Only then replace the ones on the phone, so a damaged file changes nothing.
+  if(photos){const ph=[];for(const p of photos){if(p&&p.id!=null&&typeof p.data==='string'&&p.data.startsWith('data:image/'))ph.push({id:p.id,day:p.day,pose:p.pose||'Front',blob:await dataToBlob(p.data)})}await DB.replaceAll('photos',ph)}
   return state}
 
-if(typeof module!=='undefined')module.exports={prChance,isBest,mealIdeas,weekCheck,kindOf,meatAgo,foodOf,nutT,adaptMaint,bmrOf,actOf,rateOf,sumDay,quickAlts,estStart,eqT,snapW,nextUp,gymOf,sideLoads,altScore,gen,blockInfo,deloadSignals,recap,quickGen,safePlan,rankPrograms,recovery,nextTarget,plates,readyScore,EX,X,e1,liftScore,ageF,bestMap,muscleScores,summarize,progPlan,mkSched,weekVol,dk};
+if(typeof module!=='undefined')module.exports={prChance,isBest,mealIdeas,weekCheck,kindOf,meatAgo,foodOf,nutT,adaptMaint,bmrOf,actOf,rateOf,sumDay,quickAlts,estStart,eqT,snapW,nextUp,gymOf,sideLoads,altScore,gen,blockInfo,deloadSignals,recap,quickGen,safePlan,rankPrograms,recovery,nextTarget,plates,readyScore,EX,X,e1,liftScore,ageF,bestMap,muscleScores,summarize,progPlan,mkSched,weekVol,wkStreak,extendSched,cleanState,dk};
