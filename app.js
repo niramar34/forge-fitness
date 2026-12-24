@@ -613,8 +613,9 @@ function AvatarSheet({S,setS,close}){const p=S.profile,sp=pa=>setS(s=>({...s,pro
 const APP_V='4.17',SEEN_KEY='forge:seen';
 const NEWS=[
  {v:'4.17',items:[
+  ['info','A new version that fixes bugs','This update fixes problems with saving, loading and workouts. Your workouts and settings stay as they are.'],
   ['check','Your data is safer','Forge no longer starts empty when the phone fails to read your data, and it tells you if a save did not work. A damaged backup file cannot erase your photos.'],
-  ['play','Change your plan during a workout','Rebuilding your plan or switching program keeps the workout you are in the middle of.'],
+  ['play','Change your plan during a workout','Rebuilding your plan keeps the workout you are in the middle of. After switching program, edits to that workout stay out of the new plan.'],
   ['bolt','Offline from the first visit','Forge opens without a connection right after you install it, and your schedule no longer runs out after 26 weeks.']]},
  {v:'4.15',items:[
   ['play','A new workout screen','One set at a time with big numbers. Tap a number to type it, or use − and +. Up next shows what is left, and tapping an exercise jumps to it. Prefer the full list? Tap List.'],
