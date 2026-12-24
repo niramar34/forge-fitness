@@ -1,14 +1,19 @@
 // Forge © 2026 Nir Amar. All rights reserved. Unauthorised copying or reuse is prohibited.
-const V='forge-v4.16',RT='overload-rt-v3',APP=['./','index.html','tzameret.json','exercises.js','content.js','logic.js','i18n.js','he.js','ui.js','tour.js','app.js','manifest.json','icon-192.png','icon-512.png','apple-touch-icon.png','icon.svg','icon-maskable-512.png'];
-self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(APP)));self.skipWaiting()});
+const V='forge-v4.17',RT='overload-rt-v3',APP=['./','index.html','tzameret.json','exercises.js','content.js','logic.js','i18n.js','he.js','ui.js','tour.js','app.js','manifest.json','icon-192.png','icon-512.png','apple-touch-icon.png','icon.svg','icon-maskable-512.png'],
+  LIBS=['https://cdn.tailwindcss.com/3.4.17','https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js','https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js','https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js'];
+// The libraries load before this worker controls the first visit, so save them here (same URLs as in index.html).
+const saveLibs=()=>caches.open(RT).then(c=>Promise.all(LIBS.map(u=>c.match(u).then(hit=>hit||fetch(u).catch(()=>fetch(u,{mode:'no-cors'})).then(r=>r.ok||r.type==='opaque'?c.put(u,r):null)).catch(()=>{}))));
+self.addEventListener('install',e=>{e.waitUntil(Promise.all([caches.open(V).then(c=>c.addAll(APP)),saveLibs()]));self.skipWaiting()});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V&&x!==RT).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
-self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);
+self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||!r.url.startsWith('http'))return;const u=new URL(r.url);
   if(u.pathname.endsWith('exercises.json')||u.hostname.endsWith('openfoodfacts.org'))return; // catalog lives in IndexedDB; food lookups stay live
   if(u.origin===location.origin){ // network first so updates show on the next open; cache when offline or slow (4 s)
-    e.respondWith(caches.open(V).then(c=>{const net=fetch(r).then(res=>{if(res.ok)c.put(r,res.clone());return res});
+    e.respondWith(caches.open(V).then(c=>{const net=fetch(r).then(res=>{if(res.ok)c.put(r,res.clone()).catch(()=>{});
+        // A server error is not an update: use the saved copy when there is one.
+        return res.status>=500?c.match(r,{ignoreSearch:true}).then(x=>x||res):res});
       const slow=new Promise(ok=>setTimeout(ok,4000)).then(()=>c.match(r,{ignoreSearch:true}));
       return Promise.race([net.catch(()=>null),slow]).then(x=>x||c.match(r,{ignoreSearch:true})).then(x=>x||net).catch(()=>c.match('index.html'))}));return}
-  e.respondWith(caches.open(RT).then(c=>c.match(r).then(hit=>hit||fetch(r).then(res=>{if(res.ok||res.type==='opaque')c.put(r,res.clone());return res}))));
+  e.respondWith(caches.open(RT).then(c=>c.match(r).then(hit=>hit||fetch(r).then(res=>{if(res.ok||res.type==='opaque')c.put(r,res.clone()).catch(()=>{});return res}))));
 });
 // Tapping the "rest is over" notification brings the app back to the front.
 self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(cs=>{const c=cs.find(x=>'focus' in x);return c?c.focus():self.clients.openWindow('./')}))});

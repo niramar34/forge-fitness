@@ -100,8 +100,8 @@ On Android, press and hold the Forge icon for **Start today's workout**, **Log f
 
 ### Offline-first
 
-- Forge is a Progressive Web App. A service worker (`sw.js`) caches the app shell on first visit, serves it from the network when it can and falls back to the cache when the network is slow (4 s) or gone.
-- All data (workouts, plan, nutrition, measurements, photos, settings) lives in IndexedDB on the device, with a localStorage fallback. Nothing is sent to a server, and there is no sign-in.
+- Forge is a Progressive Web App. A service worker (`sw.js`) caches the app shell on first visit, serves it from the network when it can and falls back to the cache when the network is slow (4 s), failing or gone. React, htm and Tailwind are saved at the same time, so the app opens offline after one visit.
+- All data (workouts, plan, nutrition, measurements, photos, settings) lives in IndexedDB on the device, with a localStorage fallback. If saved data cannot be read, Forge shows a message and never starts empty over it; a failed save shows a message; two open windows pick up each other's changes. Nothing is sent to a server, and there is no sign-in.
 - The exercise catalog is downloaded once and stored in IndexedDB; the food search list (`tzameret.json`) is cached with the app shell. Open Food Facts barcode lookups are the only feature that needs a connection, and products saved to My foods skip it.
 - Back up or move to a new phone with **Settings → Backup** (a JSON file that includes photos). Settings shows the last backup date, and Today reminds you once you have 5+ workouts and no backup in 30 days.
 
@@ -141,6 +141,14 @@ Zero build step: plain JavaScript files loaded by `index.html`, React 18 and htm
 **Tour state.** `localStorage.gym_app_tutorial_completed = "1"` is set when the tour is finished or skipped, so it opens automatically only once. Workout data is stored separately and is never touched by the tour.
 
 **Storage keys.** IndexedDB `overload_db` and `overload:*` keys keep the app's earlier name so existing data keeps loading. Forge v1/v2 localStorage data is migrated on first launch.
+
+### Tests
+
+```bash
+node --test tests/*.test.js
+```
+
+`tests/logic.test.js` covers data repair on load, the schedule and other pure functions in `logic.js` (Node 18+, nothing to install).
 
 ### Run locally
 
